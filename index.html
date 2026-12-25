@@ -33,7 +33,7 @@
 
   <div id="result" tabindex="-1" aria-live="polite" hidden></div>
 
-  <p id="offline" class="banner" role="status" hidden>Geen internet. Producten opzoeken kan nu niet. <a href="#gerecht">Gerecht</a> werkt wel.</p>
+  <p id="offline" class="banner" role="status" hidden>Geen internet. Producten opzoeken kan nu niet. Het etiket controleren en <a href="#gerecht">Gerecht</a> werken wel.</p>
 
   <button type="button" id="scanBtn" class="primary">Scan streepjescode</button>
 
@@ -41,6 +41,16 @@
     <label class="lbl" for="code">Of typ het nummer onder de streepjes</label>
     <div class="code-row"><input id="code" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="8710000000000"><button class="pill">Controleer</button></div>
   </form>
+
+  <details id="label" class="label">
+    <summary>Ingrediënten van het etiket controleren</summary>
+    <form id="labelForm" novalidate>
+      <label for="labelText">Typ of plak de hele lijst, ook "kan sporen bevatten"</label>
+      <textarea id="labelText" rows="5" maxlength="6000" autocomplete="off" spellcheck="false" placeholder="Ingrediënten: water, suiker, ..."></textarea>
+      <p class="tip">Tip: maak een foto van het etiket, houd je vinger op de tekst in de foto en kopieer die. Vergelijk de tekst daarna met het etiket.</p>
+      <button class="pill wide">Controleer de tekst</button>
+    </form>
+  </details>
 
   <p id="error" class="error" role="alert" hidden></p>
 
@@ -84,7 +94,17 @@
       <label><input type="radio" name="sporen" value="rood"><span>Niet geven</span></label>
     </div>
   </section>
-  <p class="help">Deze keuzes staan alleen op deze telefoon. Stel ze op elke telefoon apart in.</p>
+  <section class="group">
+    <h3 class="lbl">Naar een andere telefoon</h3>
+    <div class="block">
+      <p class="note">Deze keuzes staan alleen op deze telefoon. Wijzig je iets, zet het dan ook op de andere telefoon.</p>
+      <button type="button" id="shareCode" class="secondary">Deel mijn instellingen</button>
+      <label for="codeIn">Code van een andere telefoon</label>
+      <textarea id="codeIn" rows="2" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AS1;..."></textarea>
+      <button type="button" id="useCode" class="secondary">Neem deze instellingen over</button>
+      <p id="codeMsg" class="msg" role="status" hidden></p>
+    </div>
+  </section>
   <button type="button" id="reset" class="secondary">Terug naar de beginstand</button>
 </main>
 

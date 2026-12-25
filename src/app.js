@@ -1,6 +1,6 @@
 import { ALLERGENEN, GROEPEN } from './rules.js';
-import { beoordeel } from './check.js';
-import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen } from './settings.js';
+import { beoordeel, vanEtiket, vindplaatsen } from './check.js';
+import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, naarCode, vanCode } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, tekst) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; };
 
 let inst = lees();
-let laatste = null;   // { code, product }
+let laatste = null;   // { code, product } of { etiket: true, product }
 let bezig = null;     // AbortController van het lopende verzoek
 let scannen = false;
 
@@ -24,6 +24,21 @@ function toonChecks() {
   const { ja, onzeker } = samenvatting(inst), ul = $('checks');
   ul.replaceChildren(...ja.map((n) => el('li', '', n)), ...onzeker.map((n) => el('li', 'maybe', `${n}?`)));
   if (!ja.length && !onzeker.length) ul.append(el('li', 'none', 'Niets gekozen. Stel eerst in wat niet mag.'));
+}
+
+/** Alinea met de gevonden woorden gemarkeerd. */
+function metMarkering(tekst) {
+  const p = el('p', 'ingr');
+  let i = 0;
+  for (const [a, b] of vindplaatsen(tekst, inst)) { p.append(tekst.slice(i, a), el('mark', '', tekst.slice(a, b))); i = b; }
+  p.append(tekst.slice(i));
+  return p;
+}
+
+function zinEtiket(r) {
+  if (r.status === 'onleesbaar') return 'De app begrijpt deze tekst niet goed. Controleer of alles is overgenomen, of lees het etiket zelf.';
+  if (r.niveau === 'niets') return 'Geen van je keuzes staat in deze tekst. Controleer of je alles hebt overgenomen, ook wat er onder de ingrediënten staat.';
+  return zin(r);
 }
 
 function zin(r) {
@@ -56,15 +71,16 @@ function maakKaart(niveau, titel, uitleg) {
 
 function toonResultaat() {
   if (!laatste) return;
-  const { code, product } = laatste, vak = $('result');
+  const { code, product, etiket } = laatste, vak = $('result');
   const r = product ? beoordeel(product, inst) : { niveau: 'onbekend', treffers: [] };
-    const eigen = winkelcode(code);
-  const uitleg = product ? zin(r) : eigen === 'eigen' ? 'Dit nummer heeft de winkel zelf bedacht, bijvoorbeeld voor afgewogen vlees of kaas. De app kan het product niet herkennen. Lees het etiket.' : 'Dit product staat niet in de database. Lees het etiket.';
+    const eigen = etiket ? null : winkelcode(code);
+  const uitleg = etiket ? zinEtiket(r) : product ? zin(r) : eigen === 'eigen' ? 'Dit nummer heeft de winkel zelf bedacht, bijvoorbeeld voor afgewogen vlees of kaas. De app kan het product niet herkennen. Lees het etiket.' : 'Dit product staat niet in de database. Lees het etiket.';
   const kaart = maakKaart(r.niveau, TITEL[r.niveau], uitleg);
   if (r.treffers.length) { const ul = el('ul', 'hits'); ul.append(...r.treffers.map(trefferRegel)); kaart.append(ul); }
 
   const info = el('section', 'info');
-  if (product) {
+  if (etiket) info.append(el('h3', '', 'Jouw tekst van het etiket'), metMarkering(product.ingredients_text));
+  else if (product) {
     const rij = el('div', 'prod');
     if (/^https:\/\/images\.openfoodfacts\.org\//.test(product.image_front_small_url || '')) { const f = el('img'); f.src = product.image_front_small_url; f.alt = ''; f.width = 64; f.height = 64; f.onerror = () => f.remove(); rij.append(f); }
     const t = el('div');
@@ -72,12 +88,13 @@ function toonResultaat() {
     rij.append(t); info.append(rij);
     if (eigen) info.append(el('p', 'warn', 'Dit huismerknummer kan bij een andere winkel een ander product zijn. Klopt de naam?'));
     const lijst = (product.ingredients_text_nl || product.ingredients_text || '').replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
-    if (lijst) info.append(el('h4', '', 'Ingrediënten volgens de database'), el('p', 'ingr', lijst));
+    if (lijst) info.append(el('h4', '', 'Ingrediënten volgens de database'), metMarkering(lijst));
     if (product.last_modified_t) info.append(el('p', 'note', `Gegevens laatst gewijzigd op ${new Date(product.last_modified_t * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}.`));
     if (/^https:\/\/images\.openfoodfacts\.org\//.test(product.image_ingredients_url || '')) { const a = el('a', '', 'Bekijk de foto van het etiket'); a.href = product.image_ingredients_url; a.target = '_blank'; a.rel = 'noopener'; info.append(a); }
   } else info.append(el('p', '', `Streepjescode ${code}`));
   const zoek = el('a', 'lookup', 'Zoek de ingrediënten met Google'); zoek.href = zoekLink(code, product); zoek.target = '_blank'; zoek.rel = 'noopener';
-  if (eigen !== 'eigen') info.append(zoek);
+  if (eigen !== 'eigen' && !etiket) info.append(zoek);
+  if (!etiket) { const b = el('button', 'link', 'Controleer het etiket zelf'); b.type = 'button'; b.addEventListener('click', openEtiket); info.append(b); }
   vak.replaceChildren(kaart, info);
   vak.hidden = false; $('start').hidden = true;
   $('scanBtn').textContent = 'Scan de volgende';
@@ -108,6 +125,26 @@ async function controleer(code) {
     if (bezig === deze) { bezig = null; $('mark').classList.remove('busy'); }
   }
 }
+
+function openEtiket() {
+  $('label').open = true;
+  $('label').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  $('labelText').focus({ preventScroll: true });
+}
+
+$('labelForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const tekst = $('labelText').value.trim();
+  if (!tekst) return $('labelText').focus();
+  bezig?.abort(); bezig = null; $('mark').classList.remove('busy');
+  sluitCamera(); fout(); $('labelText').blur();
+  laatste = { etiket: true, product: vanEtiket(tekst) };
+  // Leegmaken: een volgende controle mag niet met de tekst van het vorige product beginnen.
+  $('labelText').value = ''; $('label').open = false;
+  toonResultaat();
+  $('result').focus({ preventScroll: true });
+  scrollTo({ top: 0 });
+});
 
 function sluitCamera() {
   stopCamera($('video')); scannen = false; $('camera').hidden = true;
@@ -237,6 +274,24 @@ function bouwInstellingen() {
 }
 $('own').addEventListener('input', () => { inst.eigen = $('own').value; gewijzigd(); });
 for (const i of document.getElementsByName('sporen')) i.addEventListener('change', () => { inst.sporen = i.value; gewijzigd(); });
+/* Overzetten naar een andere telefoon */
+const codeMelding = (t, goed) => { $('codeMsg').textContent = t; $('codeMsg').classList.toggle('bad', !goed); $('codeMsg').hidden = false; };
+$('shareCode').addEventListener('click', async () => {
+  const code = naarCode(inst);
+  try {
+    if (navigator.share) { await navigator.share({ text: code }); return codeMelding('Plak de code op de andere telefoon bij Instellingen.', true); }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(code); codeMelding('Code gekopieerd. Plak hem op de andere telefoon bij Instellingen.', true); }
+  catch { $('codeIn').value = code; $('codeIn').select(); codeMelding('Kopiëren lukt niet vanzelf. Kopieer de code hierboven.', true); }
+});
+$('useCode').addEventListener('click', () => {
+  const nieuw = vanCode($('codeIn').value);
+  if (!nieuw) return codeMelding('Deze code klopt niet of is niet compleet. Er is niets gewijzigd. Kopieer de hele code en open de app op beide telefoons met internet.', false);
+  const { ja, onzeker } = samenvatting(nieuw);
+  if (!confirm(`Je huidige keuzes worden vervangen.\n\nJa: ${ja.join(', ') || 'geen'}\n\nNiet zeker: ${onzeker.join(', ') || 'geen'}\n\nSporen: ${nieuw.sporen === 'rood' ? 'niet geven' : 'let op'}`)) return;
+  inst = nieuw; bouwInstellingen(); gewijzigd(); $('codeIn').value = '';
+  codeMelding('Instellingen overgenomen.', true);
+});
 $('reset').addEventListener('click', () => {
   if (!confirm('Al je keuzes vervangen door de beginstand?')) return;
   inst = structuredClone(STANDAARD); bouwInstellingen(); gewijzigd();
@@ -274,4 +329,4 @@ addEventListener('online', toonNet); addEventListener('offline', toonNet);
 
 bouwInstellingen(); toonChecks(); toonTab(true); toonNet(); if (!bevestigd) openWaarschuwing();
 // Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
-startOffline(() => !$('notice').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value);
+startOffline(() => !$('notice').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value && !$('labelText').value);

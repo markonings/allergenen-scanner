@@ -5,8 +5,9 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 > **Waarschuwing.** Dit is een privéproject, niet gecontroleerd door een arts of diëtist. De gegevens en aannames kunnen fout of onvolledig zijn. Vertrouw er bij een allergie nooit alleen op: lees altijd het etiket en vraag het in een restaurant na. De beginstand is een voorbeeld en controleert niet op alle allergenen. Gebruik is op eigen risico; de maker is niet aansprakelijk voor schade door het gebruik, voor zover de wet dat toelaat.
 
 - **Oordeel:** niet geven (rood), let op (oranje), onbekend (grijs) of niets gevonden (blauw). Er is bewust geen groen vinkje.
+- **Etiket:** typ of plak de ingrediënten als een product niet in de database staat. Werkt ook zonder internet.
 - **Gerecht:** typ wat je in een restaurant wilt bestellen. De app doet een aanname over de ingrediënten en geeft een vraag voor de bediening.
-- **Instellingen:** per allergeen nee, niet zeker of ja, plus sporen en eigen woorden. Ze staan alleen op je eigen telefoon.
+- **Instellingen:** per allergeen nee, niet zeker of ja, plus sporen en eigen woorden. Ze staan alleen op je eigen telefoon; met een code zet je ze over naar een andere.
 - **Gegevens:** [Open Food Facts](https://world.openfoodfacts.org) (ODbL), ingevuld door vrijwilligers. Alleen het productnummer wordt verstuurd.
 - **Geheimen:** geen. Er is geen sleutel of account nodig.
 

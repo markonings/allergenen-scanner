@@ -6,6 +6,9 @@ const maak = (r) => ({ ...r, rx: alles(r.rx), niet: alles(r.niet) });
 const REGELS = ALLERGENEN.map(maak);
 const TWIJFELS = TWIJFEL.map(maak);
 
+const NIET_EROP = /\b(?:geen|zonder|no|without|keine?|ohne|sans|sin|senza)\s+\w+/g;
+const VRIJ_VAN = /\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g;
+
 export function basis(s) {
   return String(s ?? '')
     .replace(/<[^>]*>/g, ' ')
@@ -15,7 +18,7 @@ export function basis(s) {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/_/g, ' ').replace(/[^\S\n]+/g, ' ')
     .replace(/[\w]+-(?:vrije?|free|frei\w*)\b/g, ' ')
-    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ');
+    .replace(VRIJ_VAN, ' ');
 }
 
 /** Zoals basis(), maar zonder ontkenningen op het etiket ("geen pinda"). */
@@ -23,7 +26,7 @@ export function normaal(s) {
   return basis(s)
     .replace(/\bsenza\s+latte,?\s+(?:e\s+)?(?:suoi\s+)?derivati(?:\s+del\s+latte)?/g, ' ')
     // Ontkenning: alleen het eerstvolgende woord, zodat "zonder suiker, melk" rood blijft.
-    .replace(/\b(?:geen|zonder|no|without|keine?|ohne|sans|sin|senza)\s+\w+/g, ' ');
+    .replace(NIET_EROP, ' ');
 }
 
 const zoek = (regel, tekst) => {
@@ -106,4 +109,36 @@ export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen }) {
   else if (!actief.length || status === 'ontbreekt' || status === 'onleesbaar') niveau = 'onbekend';
   else if (treffers.length || status === 'deels') niveau = 'letop';
   return { niveau, treffers, status: actief.length ? status : 'leeg' };
+}
+
+/** Overgenomen etikettekst als product. Bij een afbreekstreepje lezen we het woord ook aan elkaar. */
+export function vanEtiket(tekst) {
+  const t = String(tekst).trim(), heel = t.replace(/[-\u00ad\u2010\u2011]\s*\n\s*/g, '');
+  return { ingredients_text: t, ingredients_text_nl: heel === t ? '' : heel };
+}
+
+/** Posities [begin, eind] van gevonden woorden in de oorspronkelijke tekst. Alleen om te tonen; het oordeel komt uit beoordeel(). */
+export function vindplaatsen(tekst, { keuzes, eigen }) {
+  // Letter voor letter omzetten, zodat elke plek in de kale tekst terug te vinden is.
+  let kaal = '';
+  const plek = [];
+  [...tekst].reduce((i, c) => {
+    const k = c.toLowerCase().replace('ß', 'ss').replace('œ', 'oe').replace('æ', 'ae').replace('_', ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    for (const _ of k) plek.push([i, i + c.length]);
+    kaal += k;
+    return i + c.length;
+  }, 0);
+  const dek = (t, rx) => t.replace(rx, (m) => '|'.repeat(m.length));
+  kaal = dek(dek(kaal, NIET_EROP), VRIJ_VAN);
+  const kies = (id) => ['ja', 'onzeker'].includes(keuzes[id]);
+  const stukken = [];
+  for (const r of [...REGELS.filter((x) => kies(x.id)), ...TWIJFELS.filter((x) => x.voor.some(kies)), ...eigenRegels(eigen)]) {
+    if (!r.rx) continue;
+    for (const m of (r.niet ? dek(kaal, r.niet) : kaal).matchAll(r.rx)) if (m[0].trim()) stukken.push([plek[m.index][0], plek[m.index + m[0].length - 1][1]]);
+  }
+  return stukken.sort((a, b) => a[0] - b[0]).reduce((uit, s) => {
+    const vorig = uit.at(-1);
+    if (vorig && s[0] <= vorig[1]) vorig[1] = Math.max(vorig[1], s[1]); else uit.push([...s]);
+    return uit;
+  }, []);
 }

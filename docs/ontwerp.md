@@ -49,3 +49,8 @@ De hele app staat op de telefoon. Productgegevens worden bewust niet bewaard: ee
 
 ## Waarschuwing
 De app is voor eigen gebruik, maar staat openbaar. Een nieuwe bezoeker moet daarom eerst de waarschuwing bevestigen en komt dan bij de instellingen uit. De belangrijkste reden is de beginstand: wie een andere allergie heeft en niets instelt, krijgt anders ten onrechte "Niets gevonden".
+
+## Etiket, markering en overzetten
+- Etiket: zelfde oordeel als bij een product, maar op ingevoerde tekst. Afgebroken woorden worden ook aan elkaar gelezen. Geen tekstherkenning in de app: telefoons kunnen zelf al tekst uit een foto kopiëren.
+- Markering toont waar een woord staat. Het oordeel hangt er niet van af.
+- Overzetten gaat met een tekstcode en niet met een link: een link opent op iPhone in Safari en niet in de app op het beginscherm. Een controlegetal weigert afgekapte codes.

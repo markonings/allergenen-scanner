@@ -192,3 +192,26 @@ dialog ul { padding-left: 20px; list-style: disc; }
 dialog li + li { margin-top: 6px; }
 dialog ul + p { margin-top: 16px; }
 dialog .primary { margin-top: 22px; }
+
+/* ── Etiket en overzetten ── */
+.label { border-radius: 28px; background: var(--brand-2); }
+.label summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 20px; cursor: pointer; list-style: none; font-weight: 700; }
+.label summary::-webkit-details-marker { display: none; }
+.label summary::after { content: '+'; font-family: var(--display); font-size: 2rem; font-weight: 800; line-height: .8; transition: transform .35s var(--spring); }
+.label[open] summary::after { transform: rotate(45deg); }
+.label form { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+.label label { padding: 0 4px; font-weight: 600; }
+textarea { width: 100%; padding: 14px 16px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); font: inherit; font-size: 1.05rem; resize: vertical; }
+textarea::placeholder { color: #6b5b8c; opacity: 1; }
+.tip { padding: 0 4px; font-size: .92rem; font-weight: 500; }
+.pill.wide { border-radius: 99px; }
+.pill.wide:hover { border-radius: 18px; }
+.ingr { white-space: pre-line; }
+mark { padding: 1px 4px; border-radius: 6px; background: var(--sun); color: var(--ink); font-weight: 700; }
+.link { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.block textarea { margin: 8px 0; background: var(--block-2); color: var(--text); overflow-wrap: anywhere; }
+.block textarea::placeholder { color: var(--text-2); }
+.block .secondary { margin: 10px 0 18px; }
+.block .secondary + .msg, .block textarea + .secondary { margin-top: 0; margin-bottom: 0; }
+.msg { margin-top: 12px !important; padding: 12px 14px; border-radius: 14px; background: var(--sun); color: var(--ink); font-weight: 700; }
+.msg.bad { background: #ffdcd3; color: #8f1a07; }
