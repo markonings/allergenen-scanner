@@ -14,6 +14,7 @@
 Een netwerkfout is een foutmelding en nooit een oordeel.
 
 ## Instellingen
+- 74 keuzes in inklapbare groepen; fruit, groente en vlees staan standaard op nee.
 - Per allergeen: nee, niet zeker, ja. "Niet zeker" is net zo streng als "ja", maar staat erbij vermeld. Bij verwante stoffen (guar, johannesbrood) geeft "niet zeker" oranje en "ja" rood.
 - Standaard: melk, soja en erwt op ja; andere peulvruchten en verwanten op niet zeker.
 - Sporen: let op (standaard) of niet geven.

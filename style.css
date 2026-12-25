@@ -113,10 +113,19 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* ── Instellingen ── */
 .h2 { padding: 0 4px; font-family: var(--display); font-size: 2.4rem; font-weight: 900; font-stretch: 84%; letter-spacing: -.02em; line-height: 1; }
 .help { padding: 0 4px; font-size: .95rem; font-weight: 500; color: var(--text-2); text-wrap: pretty; }
-#groups { display: flex; flex-direction: column; gap: 30px; margin: 8px 0 12px; }
+#groups { display: flex; flex-direction: column; gap: 14px; margin: 8px 0 12px; }
 .group { display: flex; flex-direction: column; gap: 4px; }
 .group .lbl { font-family: var(--display); font-size: 1.3rem; font-weight: 850; font-stretch: 88%; margin-bottom: 6px; }
 .group > .help { margin-bottom: 8px; }
+details.group { display: block; }
+details.group[open] { margin-bottom: 14px; }
+details.group .row { margin-top: 4px; }
+.group summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; cursor: pointer; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary .lbl { margin: 0; padding: 0; }
+.group summary::after { content: '+'; width: 24px; text-align: center; font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: .8; transition: transform .35s var(--spring); }
+.group[open] summary::after { transform: rotate(45deg); }
+.count { flex: 1; white-space: nowrap; text-align: right; font-size: .92rem; font-weight: 500; color: var(--text-2); }
 .row, .block { min-width: 0; margin: 0; padding: 14px 16px 16px; border: 0; border-radius: 10px; background: var(--block); }
 .row:first-of-type { border-radius: 28px 28px 10px 10px; }
 .row:last-of-type { border-radius: 10px 10px 28px 28px; }

@@ -131,12 +131,16 @@ $('codeForm').addEventListener('submit', (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && scannen) sluitCamera(); });
 
 /* ── Instellingen ── */
-function gewijzigd() { $('saveError').hidden = bewaar(inst); toonChecks(); toonResultaat(); }
+const telGroep = (id) => ALLERGENEN.filter((a) => a.groep === id && inst.keuzes[a.id] !== 'nee').length;
+function toonAantallen() {
+  for (const s of $('groups').children) { const n = telGroep(s.dataset.groep); s.querySelector('.count').textContent = n ? `${n} gekozen` : 'Geen'; }
+}
+function gewijzigd() { $('saveError').hidden = bewaar(inst); toonChecks(); toonAantallen(); toonResultaat(); }
 
 function bouwInstellingen() {
   $('groups').replaceChildren(...GROEPEN.map((g) => {
-    const s = el('section', 'group');
-    s.append(el('h3', 'lbl', g.naam));
+    const s = el('details', 'group'), kop = el('summary'), tel = el('span', 'count');
+    kop.append(el('h3', 'lbl', g.naam), tel); s.append(kop); s.dataset.groep = g.id;
     if (g.uitleg) s.append(el('p', 'help', g.uitleg));
     for (const a of ALLERGENEN.filter((x) => x.groep === g.id)) {
       const f = el('fieldset', 'row'), l = el('legend', '', a.naam), seg = el('div', 'seg');
@@ -148,8 +152,10 @@ function bouwInstellingen() {
       }
       f.append(seg); s.append(f);
     }
+    s.open = telGroep(g.id) > 0;
     return s;
   }));
+  toonAantallen();
   $('own').value = inst.eigen;
   for (const i of document.getElementsByName('sporen')) i.checked = i.value === inst.sporen;
 }

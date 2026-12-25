@@ -123,3 +123,40 @@ test('Duits eiklar is ei', () => assert.equal(niveau('Zucker, EIKLAR', {}, met({
 test('Arabische gom en zoethout staan standaard op niet zeker', () => {
   for (const t of ['E414', 'arabische gom', 'zoethoutwortel']) assert.equal(niveau(`water, ${t}`), 'letop', t);
 });
+
+const NIEUW = {
+  aardbei: 'aardbeien strawberries Erdbeeren fraises fresas fragole', kiwi: 'kiwi', appel: 'appelsap apple Apfelsaft pommes manzana mela', peer: 'perensap pear Birnen poires pera',
+  perzik: 'perziken peach Pfirsich pêche melocotón nectarine', abrikoos: 'abrikozen apricot Aprikosen abricots albaricoque albicocca', kers: 'kersen cherries Sauerkirschen cerises cerezas ciliegia',
+  pruim: 'pruimen plums Pflaumen prunes ciruela prugne', banaan: 'bananenpuree banaan banana Bananen plátano', mango: 'mangopuree', ananas: 'ananas pineapple piña',
+  citrus: 'citroensap sinaasappel lemon orange Zitronensaft citron limón arancia limoen grapefruit', druif: 'druivensap rozijnen grapes raisins Trauben Rosinen uva wijnazijn', framboos: 'frambozen raspberry Himbeeren framboises frambuesa lampone bramen',
+  bosbes: 'bosbessen blueberries cranberry Heidelbeeren myrtilles arándanos mirtilli', meloen: 'watermeloen melon Wassermelone sandía', avocado: 'avocado avocat aguacate', vijg: 'vijgen figs Feigen figues higos fichi',
+  tomaat: 'tomatenpuree kerstomaten tomato Tomatenmark tomates pomodoro ketchup', wortel: 'wortelsap wortelen carrots Karotten Möhren carottes zanahoria carota', paprika: 'paprikapoeder poivron cayennepeper pimiento peperoncino chili',
+  ui: 'uienpoeder ui onion Zwiebeln oignons cebolla cipolla prei sjalot', knoflook: 'knoflookpoeder garlic Knoblauch ail ajo aglio', aardappel: 'aardappelzetmeel potato Kartoffelstärke patatas',
+  spinazie: 'spinazie spinach Spinat épinards espinacas spinaci', kool: 'bloemkool broccoli zuurkool cabbage Blumenkohl chou coliflor cavolo', komkommer: 'komkommer augurken cucumber Gurken concombre pepino cetriolo',
+  pompoen: 'pompoen courgette pumpkin Kürbis potiron calabaza zucca', aubergine: 'aubergine eggplant berenjena melanzane', biet: 'bietensap beetroot betterave remolacha barbabietola E162', asperge: 'asperges asparagus Spargel espárragos asparagi',
+  paddenstoel: 'champignons paddenstoelen mushrooms Pilze shiitake funghi',
+  rund: 'rundvlees kalfsvlees beef Rindfleisch bœuf ternera manzo', varken: 'varkensvlees spek ham pork Schweinefleisch porc jambon cerdo maiale', kip: 'kipfilet kippenvlees chicken Hähnchen Hühnerfleisch poulet pollo kalkoen',
+  lam: 'lamsvlees lamb Lammfleisch agneau cordero agnello', wild: 'konijn rabbit paardenvlees Kaninchen hertenvlees', gelatine: 'rundergelatine gelatin Gelatine collageen E441',
+};
+test('fruit, groente en vlees in zes talen', () => {
+  for (const [id, woorden] of Object.entries(NIEUW)) {
+    assert.ok(ALLERGENEN.some(a => a.id === id), id);
+    assert.equal(STANDAARD.keuzes[id], 'nee', id);
+    for (const w of woorden.split(' ')) assert.ok(ids(`water, ${w}, zout`, {}, met({ [id]: 'ja' })).includes(id), `${id}: ${w}`);
+  }
+});
+test('lijkt op fruit, groente of vlees maar is het niet', () => {
+  const lijkt = {
+    appel: ['aardappel', 'sinaasappel', 'pineapple', 'pommes de terre', 'appelzuur', 'Apfelsäure'], citrus: ['citroenzuur', 'Zitronensäure', 'citric acid', 'citroengras'],
+    kers: ['kerstomaten', 'kerststol', 'cherry tomatoes', 'tomates cerises'], druif: ['wijnsteenzuur', 'Traubenzucker', 'druivensuiker', 'grapefruit', 'weinig', 'Weinsäure', 'blackcurrant'], mango: ['Mangold'],
+    ui: ['uit', 'Preiselbeeren', 'suiker'], kool: ['koolzaadolie', 'koolhydraten', 'koolzuur', 'koolvis', 'Alkohol'], wortel: ['zoethoutwortel', 'caroteen'], aardappel: ['zoete aardappel', 'sweet potato'], biet: ['suikerbiet', 'sugar beet'],
+    kip: ['chickpeas', 'kippeneieren', 'Hühnerei'], varken: ['speculaas', 'hamburgerbroodje', 'porcini'], rund: ['œufs'], lam: ['lambrusco'], peer: ['peper'],
+  };
+  for (const [id, woorden] of Object.entries(lijkt)) for (const w of woorden) assert.deepEqual(ids(`water, ${w}, zout`, {}, met({ [id]: 'ja' })), [], `${id}: ${w}`);
+});
+test('niet genoemde soort is let op', () => {
+  for (const [id, t] of [['appel', 'vruchtensap'], ['tomaat', 'groenten'], ['tomaat', 'légumes'], ['rund', 'vlees'], ['varken', 'gelatine'], ['kip', 'dierlijk vet'], ['knoflook', 'specerijen']])
+    assert.equal(niveau(`water, ${t}, zout`, {}, met({ [id]: 'ja' })), 'letop', `${id}: ${t}`);
+  for (const [id, t] of [['appel', 'fruits à coque'], ['tomaat', 'vegetable oil'], ['rund', 'vleesvervanger']])
+    assert.equal(niveau(`water, ${t}, zout`, {}, met({ [id]: 'ja' })), 'niets', `${id}: ${t}`);
+});
