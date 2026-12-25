@@ -15,7 +15,10 @@ export function normaal(s) {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/_/g, ' ').replace(/[^\S\n]+/g, ' ')
     .replace(/[\w]+-(?:vrije?|free|frei\w*)\b/g, ' ')
-    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ');
+    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ')
+    .replace(/\bsenza\s+latte,?\s+(?:e\s+)?(?:suoi\s+)?derivati(?:\s+del\s+latte)?/g, ' ')
+    // Ontkenning: alleen het eerstvolgende woord, zodat "zonder suiker, melk" rood blijft.
+    .replace(/\b(?:geen|zonder|no|without|keine?|ohne|sans|sin|senza)\s+\w+/g, ' ');
 }
 
 const zoek = (regel, tekst) => {

@@ -106,3 +106,17 @@ test('elk allergeen herkent zijn eigen voorbeeld en de EU-code', () => {
     for (const t of a.tags || []) assert.equal(niveau('water, zout', { allergens_tags: [t] }, met({ [a.id]: 'ja' })), 'rood', t);
   }
 });
+
+// Gevonden bij het nalopen van echte producten.
+test('ontkenning geldt alleen voor het eerstvolgende woord', () => {
+  for (const t of ['May contain traces of nuts (no peanuts).', 'Schalenfrüchten (keine Erdnüsse)', 'Senza latte, derivati del latte e glutine.', 'zonder soja', 'sans lait'])
+    assert.equal(niveau(`water, zout. ${t}`), 'niets', t);
+  assert.equal(niveau('zonder suiker, melk'), 'rood');
+  assert.equal(niveau('ohne Zucker Milch'), 'rood');
+  assert.equal(niveau('no added sugar milk'), 'rood');
+});
+test('kokosnootmelk en yoghurtculturen zijn geen melk', () => {
+  for (const t of ['kokosnootmelk', 'yoghurtculturen', 'Joghurtkulturen', 'yogurt cultures']) assert.equal(niveau(`water, zout, ${t}`), 'niets', t);
+  assert.equal(niveau('water, yoghurt'), 'rood');
+});
+test('Duits eiklar is ei', () => assert.equal(niveau('Zucker, EIKLAR', {}, met({ ei: 'ja' })), 'rood'));

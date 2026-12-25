@@ -2,7 +2,7 @@
 // rx: treffer. niet: lijkt erop maar is het niet, wordt eerst weggehaald. tags: namen in de allergenenlijst van Open Food Facts.
 // Bij twijfel hoort een woord erin: onterecht rood is vervelend, onterecht niets is gevaarlijk.
 
-const plant = '(?:kokos|coco(?:nut)?|amandel|almond|mandel|haver|oat|hafer|rijst|rice|reis|soja|soya?|noten|nut|hennep|hemp|cashew|hazelnoot|hazelnut|haselnuss|erwten|pea)';
+const plant = '(?:kokos(?:noot)?|coco(?:nut)?|amandel|almond|mandel|haver|oat|hafer|rijst|rice|reis|soja|soya?|noten|nut|hennep|hemp|cashew|hazelnoot|hazelnut|haselnuss|erwten|pea)';
 
 const MELK = [
   '\\w*melk\\w*', '\\w*milk\\w*', '\\w*milch\\w*', '\\blaits?\\b', '\\blaiti\\w*', '\\bleche\\w*', '\\blatte\\w*', '\\blacte[oa]s?\\b', 'lattiero\\w*',
@@ -19,7 +19,7 @@ const MELK_NIET = [
   '\\bbeurre\\s+(?:de\\s+|d.\\s*)(?:cacao|karite|cacahuetes?)', '\\bburro\\s+di\\s+(?:cacao|karite|arachidi)', '\\bmantequilla\\s+de\\s+(?:cacao|cacahuetes?)',
   '\\blaits?\\s+(?:de\\s+|d.\\s*)(?:coco|amandes?|avoine|soja|riz)\\b', '\\bleche\\s+de\\s+(?:coco|almendras?|avena|soja|arroz)\\b', '\\blatte\\s+di\\s+(?:cocco|mandorl[ae]|avena|soia|riso)\\b',
   '\\bcremes?\\s+de\\s+(?:coco|cassis|tartre)\\b', '\\bnata\\s+de\\s+coco\\b', '\\bcream\\s+of\\s+tartar\\b', '\\bcreamed\\s+coconut\\b',
-  '\\bmelkzu\\w*', '\\bmilchsaure\\w*', '\\bbutternut\\w*', '\\bbutter\\s*beans?\\b', '\\bboterbo\\w+', '\\bboterham\\w*', '\\bmilk\\s+thistle', '\\broom\\s+temp\\w*',
+  '\\bmelkzu\\w*', '\\b[yj]og\\w*\\s*[ck]ult\\w*', '\\bmilchsaure\\w*', '\\bbutternut\\w*', '\\bbutter\\s*beans?\\b', '\\bboterbo\\w+', '\\bboterham\\w*', '\\bmilk\\s+thistle', '\\broom\\s+temp\\w*',
 ];
 
 export const GROEPEN = [
@@ -79,7 +79,7 @@ export const ALLERGENEN = [
   { id: 'mosterd', groep: 'zaden', naam: 'Mosterd', tags: ['en:mustard'], voorbeelden: ['mosterdzaad'], rx: ['\\w*mosterd\\w*', 'mustard\\w*', '\\bsenf\\w*', 'moutarde', 'mostaza', '\\bsenape\\b', 'mostarda'] },
   { id: 'selderij', groep: 'zaden', naam: 'Selderij', tags: ['en:celery'], voorbeelden: ['knolselderij', 'selderie'], rx: ['\\w*selder\\w*', '\\bceler[yi]\\w*', 'sellerie\\w*', '\\bapio\\b', '\\bsedano\\b'] },
 
-  { id: 'ei', groep: 'dier', naam: 'Ei', tags: ['en:eggs'], voorbeelden: ['ei', 'eieren', 'eigeel'], rx: ['\\w*\\bei(?:er\\w*|geel\\w*|gelb\\w*|wit\\w*|weiss\\w*|poeder)?\\b', '\\beggs?\\b', '\\boeufs?\\b', 'huevos?', '\\buov[ao]\\b', '\\w*ovalbumin\\w*', 'lysozym\\w*', '\\be[\\s-]?1105\\b', 'mayonaise', 'mayonnaise'], niet: ['\\b(?:plantaardige?|dierlijke?|pflanzliches)\\s+ei(?:wit|weiss)\\w*'] },
+  { id: 'ei', groep: 'dier', naam: 'Ei', tags: ['en:eggs'], voorbeelden: ['ei', 'eieren', 'eigeel'], rx: ['\\w*\\bei(?:er\\w*|geel\\w*|gelb\\w*|klar\\w*|wit\\w*|weiss\\w*|poeder)?\\b', '\\beggs?\\b', '\\boeufs?\\b', 'huevos?', '\\buov[ao]\\b', '\\w*ovalbumin\\w*', 'lysozym\\w*', '\\be[\\s-]?1105\\b', 'mayonaise', 'mayonnaise'], niet: ['\\b(?:plantaardige?|dierlijke?|pflanzliches)\\s+ei(?:wit|weiss)\\w*'] },
   { id: 'vis', groep: 'dier', naam: 'Vis', tags: ['en:fish'], voorbeelden: ['visolie', 'zalm'], rx: ['\\bvis(?:sen|saus|olie|gelatine|eiwit|meel|bouillon)?\\b', '\\bfish\\w*', '\\w*fisch\\w*', '\\bpoissons?\\b', 'pescado', '\\bpesce\\b', '\\bzalm\\w*', 'salmon', '\\w*lachs\\w*', 'tonijn\\w*', '\\btuna\\b', '\\bthon\\b', 'kabeljauw\\w*', '\\bcod\\b', 'koolvis', 'ansjovis\\w*', 'anchov\\w*', 'anchois', '\\bharing\\w*', 'makreel\\w*', 'sardin\\w*', 'surimi'], niet: ['tintenfisch\\w*'] },
   { id: 'schaaldier', groep: 'dier', naam: 'Schaaldieren', uitleg: 'Garnaal, krab en kreeft.', tags: ['en:crustaceans'], voorbeelden: ['garnalen'], rx: ['schaaldier\\w*', '\\w*garna\\w*', '\\w*garnele\\w*', 'shrimps?', 'prawns?', '\\bkrab\\w*', '\\bcrabe?s?\\b', '\\w*kreeft\\w*', 'lobster', '\\w*krebs\\w*', 'crevettes?', 'crusta\\w*', 'krustentier\\w*', 'gambas?', 'gamber\\w*', 'crostace\\w*'] },
   { id: 'weekdier', groep: 'dier', naam: 'Weekdieren', uitleg: 'Mossel, oester en inktvis.', tags: ['en:molluscs'], voorbeelden: ['mosselen', 'inktvis'], rx: ['weekdier\\w*', '\\w*mossel\\w*', 'mussels?', '\\w*muschel\\w*', '\\bmoules?\\b', 'oester\\w*', 'oysters?', 'huitres?', 'inktvis\\w*', 'tintenfisch\\w*', 'squid', '[ck]alamar\\w*', 'octopus', 'mollus\\w*', 'weichtier\\w*', 'scallops?', '\\bslakk?en\\b'] },

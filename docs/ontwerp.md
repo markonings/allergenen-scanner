@@ -30,3 +30,8 @@ Een netwerkfout is een foutmelding en nooit een oordeel.
 1. `src/rules.js` en `src/check.js`: woordenlijsten en oordeel, test eerst.
 2. `src/settings.js`, `src/api.js`: opslag, controlecijfer en ophalen, test eerst.
 3. Scherm, camera en vormgeving, getest in een browser met nagebootste camera.
+
+## Databron
+Open Food Facts is gekozen omdat die gratis en open is. GS1 Data Source en LEDA (Voedingscentrum) bevatten gegevens van fabrikanten, maar zijn niet vrij op te vragen. Google heeft geen bron met ingrediënten per streepjescode; een zoekresultaat kan een andere variant zijn. Daarom staat er een zoekknop en telt Google nooit mee in het oordeel.
+
+Nummers die met 2, 02 of 04 beginnen deelt elke winkel zelf uit. Die zoekt de app niet op.

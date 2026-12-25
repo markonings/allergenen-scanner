@@ -27,3 +27,15 @@ export async function haalProduct(code, { haal = (...a) => fetch(...a), signal }
   if (r.ok && d?.status === 1 && d.product) return d.product;
   throw new Error('Storing bij de productdatabase. Probeer het later opnieuw.');
 }
+
+/** 'eigen': elke winkel deelt dit nummer zelf uit, dus niet opzoeken. 'controleer': huismerknummer dat dubbel kan voorkomen. */
+export function winkelcode(code) {
+  const c = code.length === 12 ? `0${code}` : code;
+  if (c.length === 13 && /^(2|02|04)/.test(c)) return 'eigen';
+  return c.length === 8 && /^[02]/.test(c) ? 'controleer' : null;
+}
+
+export function zoekLink(code, product) {
+  const naam = [product?.brands, product?.product_name_nl || product?.product_name].filter(Boolean).join(' ');
+  return `https://www.google.com/search?q=${encodeURIComponent(`${naam || code} ingrediënten`)}`;
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STANDAARD, lees, bewaar, samenvatting } from '../src/settings.js';
-import { geldigeCode, haalProduct } from '../src/api.js';
+import { geldigeCode, haalProduct, winkelcode, zoekLink } from '../src/api.js';
 
 const winkel = (v) => { const m = new Map(v ? [['allergenen-v1', v]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x) }; };
 const antwoord = (status, json) => async () => ({ ok: status < 400, status, json: async () => json });
@@ -35,4 +35,13 @@ test('storing en geen verbinding zijn fouten, geen oordeel', async () => {
   await assert.rejects(haalProduct('1', { haal: antwoord(429, {}) }), /druk/i);
   await assert.rejects(haalProduct('1', { haal: antwoord(404, {}) }), /storing/i);
   await assert.rejects(haalProduct('1', { haal: async () => { throw new TypeError('x'); } }), /verbinding/i);
+});
+test('winkelcodes zijn niet uniek', () => {
+  for (const c of ['2000000000008', '0200000000004', '200000000004']) assert.equal(winkelcode(c), 'eigen', c);
+  assert.equal(winkelcode('20003166'), 'controleer');
+  assert.equal(winkelcode('3017620422003'), null);
+});
+test('zoeklink gebruikt naam en merk, anders het nummer', () => {
+  assert.equal(zoekLink('871', { product_name: 'Drop & co', brands: 'X' }), 'https://www.google.com/search?q=X%20Drop%20%26%20co%20ingredi%C3%ABnten');
+  assert.equal(zoekLink('871', null), 'https://www.google.com/search?q=871%20ingredi%C3%ABnten');
 });

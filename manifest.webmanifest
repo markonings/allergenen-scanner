@@ -1,0 +1,12 @@
+{
+  "name": "Allergenenscanner",
+  "short_name": "Wat zit erin",
+  "description": "Scan een streepjescode en zie welke allergenen erin zitten",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5b21c9",
+  "theme_color": "#5b21c9",
+  "lang": "nl",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }, { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
