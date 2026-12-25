@@ -120,3 +120,6 @@ test('kokosnootmelk en yoghurtculturen zijn geen melk', () => {
   assert.equal(niveau('water, yoghurt'), 'rood');
 });
 test('Duits eiklar is ei', () => assert.equal(niveau('Zucker, EIKLAR', {}, met({ ei: 'ja' })), 'rood'));
+test('Arabische gom en zoethout staan standaard op niet zeker', () => {
+  for (const t of ['E414', 'arabische gom', 'zoethoutwortel']) assert.equal(niveau(`water, ${t}`), 'letop', t);
+});

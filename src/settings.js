@@ -2,7 +2,7 @@ import { ALLERGENEN } from './rules.js';
 
 const SLEUTEL = 'allergenen-v1';
 const JA = ['melk', 'soja', 'erwt'];
-const ONZEKER = ['pinda', 'lupine', 'kikkererwt', 'linzen', 'bonen', 'johannes', 'guar', 'tara', 'fenegriek'];
+const ONZEKER = ['pinda', 'lupine', 'kikkererwt', 'linzen', 'bonen', 'johannes', 'guar', 'tara', 'fenegriek', 'arabisch', 'zoethout'];
 const KEUZES = ['nee', 'onzeker', 'ja'];
 
 export const STANDAARD = {
