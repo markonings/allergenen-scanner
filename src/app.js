@@ -3,6 +3,7 @@ import { beoordeel } from './check.js';
 import { lees, bewaar, samenvatting, STANDAARD } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
+import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, tekst) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; };
@@ -44,16 +45,21 @@ function trefferRegel(t) {
   return li;
 }
 
+function maakKaart(niveau, titel, uitleg) {
+  const kaart = el('section', `verdict v-${niveau}`), icoon = el('span', 'v-icon', ICOON[niveau]), top = el('div', 'v-head');
+  icoon.setAttribute('aria-hidden', 'true');
+  top.append(el('h2', 'v-title', titel), icoon); kaart.append(top);
+  if (uitleg) kaart.append(el('p', 'v-text', uitleg));
+  return kaart;
+}
+
 function toonResultaat() {
   if (!laatste) return;
   const { code, product } = laatste, vak = $('result');
   const r = product ? beoordeel(product, inst) : { niveau: 'onbekend', treffers: [] };
-  const kaart = el('section', `verdict v-${r.niveau}`), kop = el('h2', 'v-title', TITEL[r.niveau]), icoon = el('span', 'v-icon', ICOON[r.niveau]);
-  icoon.setAttribute('aria-hidden', 'true');
-  const top = el('div', 'v-head'); top.append(kop, icoon); kaart.append(top);
-  const eigen = winkelcode(code);
+    const eigen = winkelcode(code);
   const uitleg = product ? zin(r) : eigen === 'eigen' ? 'Dit nummer heeft de winkel zelf bedacht, bijvoorbeeld voor afgewogen vlees of kaas. De app kan het product niet herkennen. Lees het etiket.' : 'Dit product staat niet in de database. Lees het etiket.';
-  if (uitleg) kaart.append(el('p', 'v-text', uitleg));
+  const kaart = maakKaart(r.niveau, TITEL[r.niveau], uitleg);
   if (r.treffers.length) { const ul = el('ul', 'hits'); ul.append(...r.treffers.map(trefferRegel)); kaart.append(ul); }
 
   const info = el('section', 'info');
@@ -130,12 +136,81 @@ $('codeForm').addEventListener('submit', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && scannen) sluitCamera(); });
 
+/* ── Gerechten: aannames, nooit een vrijbrief ── */
+const TITEL_GERECHT = { rood: 'Liever niet', letop: 'Vraag het na', onbekend: 'Onbekend', niets: 'Niet verwacht' };
+let gerecht = null;   // { h: herkend gerecht, uit: uitgetikte ingrediënten }
+
+function zinGerecht(r, h) {
+  if (r.leeg) return 'Je hebt nog niets gekozen om op te controleren.';
+  if (r.niveau === 'onbekend') return 'Dit gerecht kent de app niet. Typ de ingrediënten die op de kaart staan, zoals "kip met rijst en kokosmelk".';
+  if (r.niveau === 'rood') return 'Naar verwachting zit er iets in dat niet mag. Vraag of het zonder kan.';
+  if (r.niveau === 'letop') return r.treffers.length ? 'Dit hangt af van de keuken.' : 'De app herkent niet alles wat je typte.';
+  return 'In het gebruikelijke recept zit geen van je keuzes. Elke keuken kookt anders, dus vraag het altijd na.';
+}
+
+function toonGerecht() {
+  if (!gerecht) return;
+  const { h, uit } = gerecht, r = beoordeelGerecht(h, inst, uit);
+  const kaart = maakKaart(r.niveau, TITEL_GERECHT[r.niveau], zinGerecht(r, h));
+  const rij = (t) => {
+    const li = el('li');
+    li.append(el('b', '', t.naam), el('span', '', `${t.zeker ? 'Zit meestal in' : 'Kan zitten in'}: ${t.delen.map((d) => d.toLowerCase()).join(', ')}`));
+    if (t.onzeker) li.append(el('span', '', 'Nog niet zeker of dit een probleem is'));
+    return li;
+  };
+  // Vaste keuzes voorop; de rest inklapbaar, anders verdwijnt het belangrijkste in de lijst.
+  const eerst = r.treffers.filter((t) => t.niveau === 'rood' || !t.onzeker), rest = r.treffers.filter((t) => !eerst.includes(t));
+  if (eerst.length) { const ul = el('ul', 'hits'); ul.append(...eerst.map(rij)); kaart.append(ul); }
+  if (rest.length) {
+    const d = el('details', 'more'), ul = el('ul', 'hits');
+    d.append(el('summary', '', `Nog ${rest.length} mogelijk, waarvan je niet zeker bent`)); ul.append(...rest.map(rij)); d.append(ul); d.open = !eerst.length; kaart.append(d);
+  }
+
+  const info = el('section', 'info'), v = vraag(inst);
+  if (v && !r.leeg) {
+    info.append(el('h3', '', 'Vraag aan de bediening'), el('p', 'ask', v.tekst));
+    if (v.ook.length) info.append(el('p', 'note', `Vraag zo nodig ook naar: ${v.ook.join(', ')}.`));
+    if (v.nietVerplicht.length) info.append(el('p', 'note', `Let op: een restaurant hoeft alleen de 14 wettelijke allergenen te kennen. Daar hoort niet bij: ${v.nietVerplicht.join(', ')}. Laat dat in de keuken navragen.`));
+  }
+  if (h.delen.length) {
+    info.append(el('h3', 'gap', 'Hier gaat de app van uit'), el('p', 'note', `${h.gerechten.length ? `Herkend als ${h.gerechten.join(' en ')}. ` : ''}Tik aan wat er zeker niet in zit.`));
+    for (const [kop, vast] of [['Meestal', true], ['Soms', false]]) {
+      const delen = h.delen.filter((d) => d.vast === vast);
+      if (!delen.length) continue;
+      const rijtje = el('div', 'parts');
+      rijtje.append(...delen.map((d) => {
+        const b = el('button', '', d.naam); b.type = 'button'; b.setAttribute('aria-pressed', String(!uit.has(d.id)));
+        b.addEventListener('click', () => { uit.has(d.id) ? uit.delete(d.id) : uit.add(d.id); toonGerecht(); [...$('dishResult').querySelectorAll('.parts button')].find((x) => x.textContent === d.naam)?.focus({ preventScroll: true }); });
+        return b;
+      }));
+      info.append(el('h4', '', kop), rijtje);
+    }
+  }
+  if (h.gok.length) info.prepend(el('p', 'warn first', `Bedoel je ${h.gok.map(([, n]) => n).join(' en ')}? Zo niet, typ het anders.`));
+  if (h.onbekend.length) info.append(el('p', 'warn', `Niet herkend: ${h.onbekend.join(', ')}. Hier heeft de app niet naar gekeken.`));
+  $('dishResult').replaceChildren(...(info.childNodes.length ? [kaart, info] : [kaart]));
+  $('dishResult').hidden = false; $('dishIntro').hidden = true;
+}
+
+function zoekGerecht(tekst) {
+  if (!tekst.trim()) return $('dish').focus();
+  $('dish').value = tekst; $('dish').blur(); $('dishHints').replaceChildren();
+  gerecht = { h: herken(tekst), uit: new Set() };
+  toonGerecht();
+  $('dishResult').focus({ preventScroll: true });
+  scrollTo({ top: 0 });
+}
+$('dishForm').addEventListener('submit', (e) => { e.preventDefault(); zoekGerecht($('dish').value); });
+$('dish').addEventListener('input', () => {
+  $('dishHints').replaceChildren(...suggesties($('dish').value).map((n) => { const b = el('button', '', n); b.type = 'button'; b.addEventListener('click', () => zoekGerecht(n)); return b; }));
+});
+
 /* ── Instellingen ── */
 const telGroep = (id) => ALLERGENEN.filter((a) => a.groep === id && inst.keuzes[a.id] !== 'nee').length;
 function toonAantallen() {
   for (const s of $('groups').children) { const n = telGroep(s.dataset.groep); s.querySelector('.count').textContent = n ? `${n} gekozen` : 'Geen'; }
 }
-function gewijzigd() { $('saveError').hidden = bewaar(inst); toonChecks(); toonAantallen(); toonResultaat(); }
+function gewijzigd() { $('saveError').hidden = bewaar(inst); toonChecks(); toonAantallen(); toonResultaat(); toonGerecht(); }
 
 function bouwInstellingen() {
   $('groups').replaceChildren(...GROEPEN.map((g) => {
@@ -168,12 +243,12 @@ $('reset').addEventListener('click', () => {
 
 /* ── Tabbladen ── */
 function toonTab(eerste) {
-  const set = location.hash === '#instellingen';
-  $('scan').hidden = set; $('instellingen').hidden = !set;
+  const tab = ['#instellingen', '#gerecht'].includes(location.hash) ? location.hash.slice(1) : 'scan', set = tab === 'instellingen';
+  for (const id of ['scan', 'gerecht', 'instellingen']) $(id).hidden = id !== tab;
   document.body.classList.toggle('settings', set);
-  for (const [t, aan] of [['tabScan', !set], ['tabSet', set]]) aan ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
-  if (set && scannen) sluitCamera();
-  if (!set && !laatste && !scannen && !bezig) $('start').hidden = false;
+  for (const [t, aan] of [['tabScan', tab === 'scan'], ['tabDish', tab === 'gerecht'], ['tabSet', set]]) aan ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
+  if (tab !== 'scan' && scannen) sluitCamera();
+  if (tab === 'scan' && !laatste && !scannen && !bezig) $('start').hidden = false;
   scrollTo({ top: 0 });
   if (set && !eerste) $('setTitle').focus({ preventScroll: true });
 }

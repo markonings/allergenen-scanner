@@ -6,7 +6,7 @@ const maak = (r) => ({ ...r, rx: alles(r.rx), niet: alles(r.niet) });
 const REGELS = ALLERGENEN.map(maak);
 const TWIJFELS = TWIJFEL.map(maak);
 
-export function normaal(s) {
+export function basis(s) {
   return String(s ?? '')
     .replace(/<[^>]*>/g, ' ')
     .toLowerCase()
@@ -15,7 +15,12 @@ export function normaal(s) {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/_/g, ' ').replace(/[^\S\n]+/g, ' ')
     .replace(/[\w]+-(?:vrije?|free|frei\w*)\b/g, ' ')
-    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ')
+    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ');
+}
+
+/** Zoals basis(), maar zonder ontkenningen op het etiket ("geen pinda"). */
+export function normaal(s) {
+  return basis(s)
     .replace(/\bsenza\s+latte,?\s+(?:e\s+)?(?:suoi\s+)?derivati(?:\s+del\s+latte)?/g, ' ')
     // Ontkenning: alleen het eerstvolgende woord, zodat "zonder suiker, melk" rood blijft.
     .replace(/\b(?:geen|zonder|no|without|keine?|ohne|sans|sin|senza)\s+\w+/g, ' ');
@@ -26,6 +31,9 @@ const zoek = (regel, tekst) => {
   const t = regel.niet ? tekst.replace(regel.niet, ' | ') : tekst;
   return t.match(regel.rx)?.[0].trim() ?? null;
 };
+
+/** Allergenen die letterlijk in een korte tekst staan. */
+export const zoekAllergenen = (tekst) => REGELS.map((r) => ({ id: r.id, woord: zoek(r, normaal(tekst)) })).filter((t) => t.woord);
 
 // "Kan sporen van X bevatten" en varianten, tot het einde van de zin. Stopt ook bij een haakje:
 // liever een spoor te streng beoordelen dan een ingrediënt te soepel.
@@ -55,7 +63,7 @@ function leesbaar(tekst, product) {
   return gewoon >= 3 ? 'deels' : 'onleesbaar';
 }
 
-const eigenRegels = (eigen) => String(eigen || '').split(/[,;\n]/).map((w) => w.trim()).filter((w) => w.length > 1)
+export const eigenRegels = (eigen) => String(eigen || '').split(/[,;\n]/).map((w) => w.trim()).filter((w) => w.length > 1)
   .map((w) => ({ id: `eigen:${w}`, naam: w, rx: new RegExp(`(?<!\\w)${normaal(w).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`, 'g') }));
 
 /** Beoordeelt een product van Open Food Facts. niveau: 'rood' | 'onbekend' | 'letop' | 'niets'. */

@@ -36,3 +36,10 @@ Een netwerkfout is een foutmelding en nooit een oordeel.
 Open Food Facts is gekozen omdat die gratis en open is. GS1 Data Source en LEDA (Voedingscentrum) bevatten gegevens van fabrikanten, maar zijn niet vrij op te vragen. Google heeft geen bron met ingrediënten per streepjescode; een zoekresultaat kan een andere variant zijn. Daarom staat er een zoekknop en telt Google nooit mee in het oordeel.
 
 Nummers die met 2, 02 of 04 beginnen deelt elke winkel zelf uit. Die zoekt de app niet op.
+
+## Gerechten
+Tabblad voor de horeca. De app herkent een ingetypt gerecht in een ingebouwde lijst (`src/dishes.js`) en rekent met aannames: wat zit er meestal in, wat soms.
+- Rood: zit er meestal in. Oranje: kan erin zitten, of niet alles is herkend. Grijs: onbekend gerecht. Blauw heet hier "Niet verwacht" en vraagt altijd om navraag.
+- Wat de gebruiker uittikt telt niet meer mee. Een vermoede tikfout wordt gemeld en geeft nooit blauw.
+- Geen AI: die vraagt een server met sleutel, kost geld per vraag en kan elke keer iets anders antwoorden. De lijst is te controleren.
+- De recepten zijn algemene kennis en niet door een kok of diëtist nagekeken.

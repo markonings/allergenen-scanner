@@ -49,6 +49,19 @@
   </section>
 </main>
 
+<main id="gerecht" class="view" hidden>
+  <div id="dishIntro">
+    <h2 class="hero" aria-label="Wat eet je"><span class="hero-s" aria-hidden="true">Wat</span><span class="hero-l" aria-hidden="true"><i>e</i><i>e</i><i>t</i></span><span class="hero-s hero-r" aria-hidden="true">je?</span></h2>
+    <p class="pitch">Typ wat je wilt bestellen. De app gokt wat erin zit en vertelt wat je moet navragen.</p>
+  </div>
+  <form id="dishForm" class="code" novalidate>
+    <label class="lbl" for="dish">Gerecht of drankje</label>
+    <div class="code-row"><input id="dish" autocomplete="off" autocapitalize="none" enterkeyhint="search" maxlength="120" placeholder="tosti zonder kaas"><button class="pill">Bekijk</button></div>
+    <div id="dishHints" class="tags hints"></div>
+  </form>
+  <div id="dishResult" tabindex="-1" hidden></div>
+</main>
+
 <main id="instellingen" class="view" hidden>
   <h2 class="h2" id="setTitle" tabindex="-1">Wat mag niet?</h2>
   <p class="help">"Niet zeker" wordt net zo streng gecontroleerd als "Ja", maar je ziet erbij dat het nog niet vaststaat.</p>
@@ -73,10 +86,11 @@
   <button type="button" id="reset" class="secondary">Terug naar de beginstand</button>
 </main>
 
-<footer class="foot">Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</footer>
+<footer class="foot">Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</footer>
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#scan" id="tabScan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg>Scannen</a>
+  <a href="#gerecht" id="tabDish"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6 3 3 3 6-1 5-3 5z"/></svg>Gerecht</a>
   <a href="#instellingen" id="tabSet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Instellingen</a>
 </nav>
 <script type="module" src="src/app.js"></script>
