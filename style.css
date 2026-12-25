@@ -180,3 +180,15 @@ details.group .row { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .warn.first { margin: 0 0 16px; }
 .banner { padding: 14px 18px; border-radius: 20px; background: #ffa62b; color: var(--ink); font-weight: 700; }
+
+/* ── Waarschuwing ── */
+.foot-btn { min-height: 44px; padding: 0; border: 0; background: none; font-size: 1rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+dialog { width: calc(100% - 24px); max-width: 520px; max-height: calc(100dvh - 24px); margin: auto; padding: 26px 22px 22px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 32px; background: var(--block); color: var(--text); }
+dialog::backdrop { background: rgba(29, 11, 63, .8); }
+dialog .h2 { padding: 0; }
+dialog .lead { margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: #ffa62b; color: var(--ink); font-size: 1.1rem; font-weight: 700; }
+dialog h3 { margin: 20px 0 4px; font-size: 1.1rem; font-weight: 800; }
+dialog ul { padding-left: 20px; list-style: disc; }
+dialog li + li { margin-top: 6px; }
+dialog ul + p { margin-top: 16px; }
+dialog .primary { margin-top: 22px; }

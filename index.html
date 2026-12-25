@@ -88,13 +88,32 @@
   <button type="button" id="reset" class="secondary">Terug naar de beginstand</button>
 </main>
 
-<footer class="foot">Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</footer>
+<footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</footer>
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#scan" id="tabScan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg>Scannen</a>
   <a href="#gerecht" id="tabDish"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6 3 3 3 6-1 5-3 5z"/></svg>Gerecht</a>
   <a href="#instellingen" id="tabSet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Instellingen</a>
 </nav>
+<dialog id="notice" aria-labelledby="noticeTitle">
+  <h2 id="noticeTitle" class="h2">Lees dit eerst</h2>
+  <p class="lead">Deze app kan fouten maken. Vertrouw er nooit alleen op bij een allergie.</p>
+  <h3>Stel eerst je eigen allergenen in</h3>
+  <p>De beginstand is een voorbeeld: melk, soja, erwt en andere peulvruchten. Gluten, noten, ei, vis en al het andere staan <strong>uit</strong>. Daar waarschuwt de app niet voor tot jij ze aanzet.</p>
+  <h3>Wat de app niet kan</h3>
+  <ul>
+    <li>Zeggen dat iets veilig is. "Niets gevonden" en "Niet verwacht" zijn geen garantie.</li>
+    <li>Het etiket vervangen. Productgegevens komen van vrijwilligers en kunnen fout, onvolledig of verouderd zijn.</li>
+    <li>Weten wat een restaurant gebruikt. Bij gerechten gokt de app. Vraag het altijd in de keuken na.</li>
+    <li>Medisch advies geven. Overleg met je arts of diëtist wat je moet vermijden.</li>
+  </ul>
+  <p><strong>Bij een ernstige allergische reactie: bel direct 112.</strong></p>
+  <h3>Eigen risico</h3>
+  <p>Dit is een privéproject zonder commercieel doel, niet gecontroleerd door een arts of diëtist. Je gebruikt het op eigen risico. De maker is niet aansprakelijk voor schade door het gebruik ervan, voor zover de wet dat toelaat.</p>
+  <h3>Privacy</h3>
+  <p>Je keuzes en camerabeelden blijven op je telefoon. Bij het opzoeken van een product gaat het productnummer naar Open Food Facts; die ziet daarbij ook je IP-adres. Kies je voor zoeken met Google, dan gaat je zoekopdracht naar Google.</p>
+  <button type="button" id="noticeOk" class="primary">Ik begrijp het</button>
+</dialog>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

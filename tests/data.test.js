@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STANDAARD, lees, bewaar, samenvatting } from '../src/settings.js';
+import { STANDAARD, lees, bewaar, samenvatting, isGelezen, zetGelezen } from '../src/settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink } from '../src/api.js';
 
 const winkel = (v) => { const m = new Map(v ? [['allergenen-v1', v]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x) }; };
@@ -44,4 +44,9 @@ test('winkelcodes zijn niet uniek', () => {
 test('zoeklink gebruikt naam en merk, anders het nummer', () => {
   assert.equal(zoekLink('871', { product_name: 'Drop & co', brands: 'X' }), 'https://www.google.com/search?q=X%20Drop%20%26%20co%20ingredi%C3%ABnten');
   assert.equal(zoekLink('871', null), 'https://www.google.com/search?q=871%20ingredi%C3%ABnten');
+});
+test('de waarschuwing blijft komen tot die is bevestigd, ook als opslag niet werkt', () => {
+  const w = winkel(), stuk = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.equal(isGelezen(w), false); zetGelezen(w); assert.equal(isGelezen(w), true);
+  zetGelezen(stuk); assert.equal(isGelezen(stuk), false);
 });

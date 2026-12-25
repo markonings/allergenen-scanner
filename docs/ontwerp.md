@@ -46,3 +46,6 @@ Tabblad voor de horeca. De app herkent een ingetypt gerecht in een ingebouwde li
 
 ## Zonder internet
 De hele app staat op de telefoon. Productgegevens worden bewust niet bewaard: een oud recept zou dan actueel lijken. Een nieuwe versie wordt alleen compleet geïnstalleerd en gaat pas aan als er geen resultaat of camera open is.
+
+## Waarschuwing
+De app is voor eigen gebruik, maar staat openbaar. Een nieuwe bezoeker moet daarom eerst de waarschuwing bevestigen en komt dan bij de instellingen uit. De belangrijkste reden is de beginstand: wie een andere allergie heeft en niets instelt, krijgt anders ten onrechte "Niets gevonden".

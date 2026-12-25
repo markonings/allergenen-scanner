@@ -28,3 +28,8 @@ export function samenvatting({ keuzes, eigen }) {
   const met = (k) => ALLERGENEN.filter((a) => keuzes[a.id] === k).map((a) => a.naam);
   return { ja: [...met('ja'), ...eigen.split(/[,;\n]/).map((w) => w.trim()).filter((w) => w.length > 1)], onzeker: met('onzeker') };
 }
+
+// Verhoog het nummer als de tekst van de waarschuwing wezenlijk verandert: dan vraagt de app opnieuw om bevestiging.
+const GELEZEN = 'allergenen-waarschuwing-1';
+export function isGelezen(opslag = globalThis.localStorage) { try { return opslag.getItem(GELEZEN) === 'ja'; } catch { return false; } }
+export function zetGelezen(opslag = globalThis.localStorage) { try { opslag.setItem(GELEZEN, 'ja'); } catch { /* dan vraagt de app het de volgende keer weer */ } }

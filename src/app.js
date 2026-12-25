@@ -1,6 +1,6 @@
 import { ALLERGENEN, GROEPEN } from './rules.js';
 import { beoordeel } from './check.js';
-import { lees, bewaar, samenvatting, STANDAARD } from './settings.js';
+import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
@@ -255,10 +255,23 @@ function toonTab(eerste) {
 }
 addEventListener('hashchange', () => toonTab());
 
+/* ── Waarschuwing: de eerste keer verplicht, daarna via de voettekst ── */
+let bevestigd = isGelezen();
+const openWaarschuwing = () => { $('notice').showModal(); $('notice').scrollTop = 0; };
+$('notice').addEventListener('cancel', (e) => { if (!bevestigd) e.preventDefault(); });
+// Browsers laten een tweede Escape of terugknop toch door: dan gaat de melding weer open.
+$('notice').addEventListener('close', () => { if (!bevestigd) openWaarschuwing(); });
+$('noticeOk').addEventListener('click', () => {
+  const eerste = !bevestigd;
+  bevestigd = true; zetGelezen(); $('notice').close();
+  if (eerste) location.hash = '#instellingen';
+});
+$('openNotice').addEventListener('click', openWaarschuwing);
+
 /* ── Zonder internet ── */
 const toonNet = () => { $('offline').hidden = navigator.onLine; };
 addEventListener('online', toonNet); addEventListener('offline', toonNet);
 
-bouwInstellingen(); toonChecks(); toonTab(true); toonNet();
+bouwInstellingen(); toonChecks(); toonTab(true); toonNet(); if (!bevestigd) openWaarschuwing();
 // Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
-startOffline(() => !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value);
+startOffline(() => !$('notice').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value);
