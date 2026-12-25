@@ -5,8 +5,10 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 > **Waarschuwing.** Dit is een privéproject, niet gecontroleerd door een arts of diëtist. De gegevens en aannames kunnen fout of onvolledig zijn. Vertrouw er bij een allergie nooit alleen op: lees altijd het etiket en vraag het in een restaurant na. De beginstand is een voorbeeld en controleert niet op alle allergenen. Gebruik is op eigen risico; de maker is niet aansprakelijk voor schade door het gebruik, voor zover de wet dat toelaat.
 
 - **Oordeel:** niet geven (rood), let op (oranje), onbekend (grijs) of niets gevonden (blauw). Er is bewust geen groen vinkje.
+- **Product toevoegen:** staat een product of de ingrediëntenlijst niet in Open Food Facts, dan brengt de app je naar het formulier daar.
 - **Etiket:** typ of plak de ingrediënten als een product niet in de database staat. Werkt ook zonder internet.
 - **Gerecht:** typ wat je in een restaurant wilt bestellen. De app doet een aanname over de ingrediënten en geeft een vraag voor de bediening.
+- **Kaart voor de keuken:** je allergenen in 31 talen, om aan de bediening te laten zien. Werkt ook zonder internet. Vertaald met AI en niet nagekeken door moedertaalsprekers.
 - **Instellingen:** per allergeen nee, niet zeker of ja, plus sporen en eigen woorden. Ze staan alleen op je eigen telefoon; met een code zet je ze over naar een andere.
 - **Gegevens:** [Open Food Facts](https://world.openfoodfacts.org) (ODbL), ingevuld door vrijwilligers. Alleen het productnummer wordt verstuurd.
 - **Geheimen:** geen. Er is geen sleutel of account nodig.
@@ -29,6 +31,7 @@ De app zet zichzelf klaar voor offline gebruik (`sw.js`). Gerecht en Instellinge
 - `src/rules.js`: woordenlijsten per allergeen
 - `src/check.js`: het oordeel
 - `src/dishes.js`, `src/dish.js`: gerechten met aannames, en het herkennen daarvan
+- `src/cards.js`, `src/card.js`: vertalingen en opbouw van de kaart voor de keuken
 - `src/settings.js`, `src/api.js`, `src/scan.js`, `src/app.js`: opslag, productdatabase, camera, scherm
 - `vendor/zxing/`: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT)
 - `docs/ontwerp.md`: keuzes en grenzen

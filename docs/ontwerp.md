@@ -54,3 +54,12 @@ De app is voor eigen gebruik, maar staat openbaar. Een nieuwe bezoeker moet daar
 - Etiket: zelfde oordeel als bij een product, maar op ingevoerde tekst. Afgebroken woorden worden ook aan elkaar gelezen. Geen tekstherkenning in de app: telefoons kunnen zelf al tekst uit een foto kopiëren.
 - Markering toont waar een woord staat. Het oordeel hangt er niet van af.
 - Overzetten gaat met een tekstcode en niet met een link: een link opent op iPhone in Safari en niet in de app op het beginscherm. Een controlegetal weigert afgekapte codes.
+
+## Kaart voor de keuken
+- 31 talen met alle 74 allergenen, in de app zelf, dus ook offline. Bij elk allergeen staat klein de Nederlandse naam, zodat je kunt nagaan wat er staat.
+- De namen zijn met AI vertaald en vergeleken met de meertalige ingrediëntenlijst van Open Food Facts. De zinnen zijn niet nagekeken. Dat staat ook onder de kaart.
+- "Niet zeker" staat elke keer weer aan als je de kaart opent. Eigen ingrediënten kunnen niet worden vertaald; de app meldt dat.
+- Overige talen gaan via Google Translate, alleen als je daar zelf op tikt.
+
+## Product toevoegen
+Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. De app stuurt zelf niets: dat zou een wachtwoord in de app vragen. Winkelcodes krijgen geen link, want die horen niet bij één product.

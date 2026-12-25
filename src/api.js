@@ -39,3 +39,8 @@ export function zoekLink(code, product) {
   const naam = [product?.brands, product?.product_name_nl || product?.product_name].filter(Boolean).join(' ');
   return `https://www.google.com/search?q=${encodeURIComponent(`${naam || code} ingrediënten`)}`;
 }
+
+/** Formulier bij Open Food Facts om een product toe te voegen of aan te vullen. Niet voor nummers die een winkel zelf bedenkt. */
+export function toevoegLink(code) {
+  return winkelcode(code) ? null : `https://world.openfoodfacts.org/cgi/product.pl?code=${encodeURIComponent(code)}`;
+}

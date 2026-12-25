@@ -1,9 +1,10 @@
 import { ALLERGENEN, GROEPEN } from './rules.js';
 import { beoordeel, vanEtiket, vindplaatsen } from './check.js';
-import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, naarCode, vanCode } from './settings.js';
-import { geldigeCode, haalProduct, winkelcode, zoekLink } from './api.js';
+import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, leesTaal, bewaarTaal, naarCode, vanCode } from './settings.js';
+import { geldigeCode, haalProduct, winkelcode, zoekLink, toevoegLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
+import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,7 +74,7 @@ function toonResultaat() {
   if (!laatste) return;
   const { code, product, etiket } = laatste, vak = $('result');
   const r = product ? beoordeel(product, inst) : { niveau: 'onbekend', treffers: [] };
-    const eigen = etiket ? null : winkelcode(code);
+  const eigen = etiket ? null : winkelcode(code);
   const uitleg = etiket ? zinEtiket(r) : product ? zin(r) : eigen === 'eigen' ? 'Dit nummer heeft de winkel zelf bedacht, bijvoorbeeld voor afgewogen vlees of kaas. De app kan het product niet herkennen. Lees het etiket.' : 'Dit product staat niet in de database. Lees het etiket.';
   const kaart = maakKaart(r.niveau, TITEL[r.niveau], uitleg);
   if (r.treffers.length) { const ul = el('ul', 'hits'); ul.append(...r.treffers.map(trefferRegel)); kaart.append(ul); }
@@ -95,6 +96,13 @@ function toonResultaat() {
   const zoek = el('a', 'lookup', 'Zoek de ingrediënten met Google'); zoek.href = zoekLink(code, product); zoek.target = '_blank'; zoek.rel = 'noopener';
   if (eigen !== 'eigen' && !etiket) info.append(zoek);
   if (!etiket) { const b = el('button', 'link', 'Controleer het etiket zelf'); b.type = 'button'; b.addEventListener('click', openEtiket); info.append(b); }
+  const toevoegen = etiket ? null : toevoegLink(code);
+  if (toevoegen && (!product || r.status === 'ontbreekt')) {
+    const a = el('a', 'lookup', product ? 'Vul de ingrediënten aan' : 'Voeg dit product toe'), b = el('button', 'link', 'Zoek dit product opnieuw');
+    a.href = toevoegen; a.target = '_blank'; a.rel = 'noopener';
+    b.type = 'button'; b.addEventListener('click', () => controleer(code));
+    info.append(el('h3', 'gap', 'Help de database'), el('p', 'note', 'Dat doe je op de site van Open Food Facts, met een gratis account. Typ de ingrediënten precies over van het etiket, ook "kan sporen bevatten". Iedereen kan zien wat je invult.'), a, b);
+  }
   vak.replaceChildren(kaart, info);
   vak.hidden = false; $('start').hidden = true;
   $('scanBtn').textContent = 'Scan de volgende';
@@ -243,6 +251,50 @@ $('dish').addEventListener('input', () => {
   $('dishHints').replaceChildren(...suggesties($('dish').value).map((n) => { const b = el('button', '', n); b.type = 'button'; b.addEventListener('click', () => zoekGerecht(n)); return b; }));
 });
 
+/* ── Kaart voor de keuken ── */
+$('cardLang').append(...TALEN.map((t) => { const o = el('option', '', t.code === 'nl' ? t.naam : `${t.naam} (${t.eigen})`); o.value = t.code; return o; }));
+$('cardLang').value = leesTaal();
+if (!$('cardLang').value) $('cardLang').value = 'nl';
+
+function toonKaart() {
+  const opties = { onzeker: $('cardMaybe').checked }, k = kaart(inst, $('cardLang').value, opties), vak = $('cardBody'), vreemd = k.code !== 'nl';
+  vak.lang = k.leeg ? 'nl' : k.code; vak.dir = k.rtl && !k.leeg ? 'rtl' : 'ltr';
+  const lijst = (items, cls) => {
+    const ul = el('ul', cls);
+    ul.append(...items.map((x) => {
+      const li = el('li'); li.append(el('b', '', x.naam));
+      if (vreemd && x.nl !== x.naam) { const s = el('small', '', x.nl); s.lang = 'nl'; s.dir = 'ltr'; li.append(s); }
+      if (x.ook) li.append(el('span', '', x.ook));
+      return li;
+    }));
+    return ul;
+  };
+  if (k.leeg) vak.replaceChildren(el('p', 'card-intro', 'Er staat niets op de kaart. Kies eerst bij Instellingen wat niet mag.'));
+  else {
+    vak.replaceChildren(el('h2', '', k.kop));
+    if (k.ja.length) vak.append(el('p', 'card-intro', k.intro), lijst(k.ja, 'card-no'));
+    vak.append(el('p', 'card-check', k.check));
+    if (k.sporen) vak.append(el('p', '', k.sporen));
+    if (k.onzeker.length) vak.append(el('p', 'card-ask', k.vraag), lijst(k.onzeker, 'card-maybe'));
+    vak.append(el('p', 'card-end', k.slot));
+  }
+  $('cardNl').hidden = $('cardNote').hidden = !vreemd || k.leeg;
+  $('cardNlText').textContent = platteTekst(kaart(inst, 'nl', opties));
+  $('cardOwn').hidden = !k.onvertaald.length;
+  $('cardOwn').textContent = `Niet vertaald: ${k.onvertaald.join(', ')}. Deze woorden heb je zelf ingevuld.`;
+  $('cardOther').hidden = k.leeg; $('cardOther').href = vertaalLink(inst, opties);
+}
+$('cardLang').addEventListener('change', () => { bewaarTaal($('cardLang').value); toonKaart(); $('card').scrollTop = 0; });
+$('cardMaybe').addEventListener('change', toonKaart);
+$('cardClose').addEventListener('click', () => $('card').close());
+
+// Scherm aan laten: de kaart gaat vaak mee naar de keuken.
+let wakker = null;
+const houdWakker = async () => { try { wakker = await navigator.wakeLock?.request('screen'); if (!$('card').open) wakker?.release(); } catch { /* dan gaat het scherm gewoon uit */ } };
+$('card').addEventListener('close', () => { wakker?.release().catch(() => {}); wakker = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('card').open) houdWakker(); });
+$('openCard').addEventListener('click', () => { $('cardMaybe').checked = true; toonKaart(); $('card').showModal(); $('card').scrollTop = 0; houdWakker(); });
+
 /* ── Instellingen ── */
 const telGroep = (id) => ALLERGENEN.filter((a) => a.groep === id && inst.keuzes[a.id] !== 'nee').length;
 function toonAantallen() {
@@ -329,4 +381,4 @@ addEventListener('online', toonNet); addEventListener('offline', toonNet);
 
 bouwInstellingen(); toonChecks(); toonTab(true); toonNet(); if (!bevestigd) openWaarschuwing();
 // Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
-startOffline(() => !$('notice').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value && !$('labelText').value);
+startOffline(() => !$('notice').open && !$('card').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value && !$('labelText').value);

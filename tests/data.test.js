@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STANDAARD, lees, bewaar, samenvatting, isGelezen, zetGelezen } from '../src/settings.js';
-import { geldigeCode, haalProduct, winkelcode, zoekLink } from '../src/api.js';
+import { toevoegLink, geldigeCode, haalProduct, winkelcode, zoekLink } from '../src/api.js';
 
 const winkel = (v) => { const m = new Map(v ? [['allergenen-v1', v]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x) }; };
 const antwoord = (status, json) => async () => ({ ok: status < 400, status, json: async () => json });
@@ -49,4 +49,8 @@ test('de waarschuwing blijft komen tot die is bevestigd, ook als opslag niet wer
   const w = winkel(), stuk = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.equal(isGelezen(w), false); zetGelezen(w); assert.equal(isGelezen(w), true);
   zetGelezen(stuk); assert.equal(isGelezen(stuk), false);
+});
+test('toevoegen kan alleen bij een echte streepjescode, niet bij winkelcodes', () => {
+  assert.equal(toevoegLink('8711111111119'), 'https://world.openfoodfacts.org/cgi/product.pl?code=8711111111119');
+  for (const c of ['2012345000006', '0212345000008']) assert.equal(toevoegLink(c), null, c);
 });

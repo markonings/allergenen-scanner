@@ -34,6 +34,10 @@ const GELEZEN = 'allergenen-waarschuwing-1';
 export function isGelezen(opslag = globalThis.localStorage) { try { return opslag.getItem(GELEZEN) === 'ja'; } catch { return false; } }
 export function zetGelezen(opslag = globalThis.localStorage) { try { opslag.setItem(GELEZEN, 'ja'); } catch { /* dan vraagt de app het de volgende keer weer */ } }
 
+const TAAL = 'allergenen-taal';
+export function leesTaal(opslag = globalThis.localStorage) { try { return opslag.getItem(TAAL) || 'nl'; } catch { return 'nl'; } }
+export function bewaarTaal(code, opslag = globalThis.localStorage) { try { opslag.setItem(TAAL, code); } catch { /* dan begint de kaart weer in het Nederlands */ } }
+
 /* Code om instellingen naar een andere telefoon te brengen. Met controlegetal: een half geplakte code mag nooit ongemerkt allergenen missen. */
 const som = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
 
