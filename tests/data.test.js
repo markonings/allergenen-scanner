@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { STANDAARD, lees, bewaar, samenvatting } from '../src/settings.js';
+import { geldigeCode, haalProduct } from '../src/api.js';
+
+const winkel = (v) => { const m = new Map(v ? [['allergenen-v1', v]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x) }; };
+const antwoord = (status, json) => async () => ({ ok: status < 400, status, json: async () => json });
+
+test('instellingen: bewaren en teruglezen', () => {
+  const w = winkel(), i = { keuzes: { ei: 'ja', melk: 'nee' }, sporen: 'rood', eigen: 'kiwi' };
+  bewaar(i, w); const r = lees(w);
+  assert.equal(r.keuzes.ei, 'ja'); assert.equal(r.keuzes.melk, 'nee'); assert.equal(r.sporen, 'rood'); assert.equal(r.eigen, 'kiwi');
+});
+test('kapotte of onbekende opslag valt terug op de standaard', () => {
+  assert.deepEqual(lees(winkel('{kapot')), STANDAARD);
+  assert.deepEqual(lees(winkel('null')), STANDAARD);
+  assert.deepEqual(lees({ getItem() { throw new Error('geblokkeerd'); } }), STANDAARD);
+  assert.equal(lees(winkel('{"keuzes":{"melk":"raar"},"sporen":"uit"}')).keuzes.melk, 'ja');
+});
+test('mislukt bewaren wordt gemeld', () => assert.equal(bewaar(STANDAARD, { setItem() { throw new Error('vol'); } }), false));
+test('samenvatting noemt de keuzes', () => {
+  assert.deepEqual(samenvatting({ keuzes: { melk: 'ja', linzen: 'onzeker' }, sporen: 'letop', eigen: 'kiwi' }), { ja: ['Melk', 'kiwi'], onzeker: ['Linzen'] });
+});
+test('controlecijfer', () => {
+  for (const c of ['3017620422003', '20003166', '036000291452', '3017 6204 22003']) assert.ok(geldigeCode(c), c);
+  for (const c of ['3017620422004', '123', '', 'abc', '30176204220035']) assert.equal(geldigeCode(c), null, c);
+});
+test('gevonden product', async () => assert.equal((await haalProduct('1', { haal: antwoord(200, { status: 1, product: { product_name: 'X' } }) })).product_name, 'X'));
+test('niet gevonden is null', async () => {
+  assert.equal(await haalProduct('1', { haal: antwoord(404, { status: 0 }) }), null);
+  assert.equal(await haalProduct('1', { haal: antwoord(200, { status: 0 }) }), null);
+});
+test('storing en geen verbinding zijn fouten, geen oordeel', async () => {
+  await assert.rejects(haalProduct('1', { haal: antwoord(503, {}) }), /storing/i);
+  await assert.rejects(haalProduct('1', { haal: antwoord(429, {}) }), /druk/i);
+  await assert.rejects(haalProduct('1', { haal: antwoord(404, {}) }), /storing/i);
+  await assert.rejects(haalProduct('1', { haal: async () => { throw new TypeError('x'); } }), /verbinding/i);
+});

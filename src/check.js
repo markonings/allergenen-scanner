@@ -1,0 +1,98 @@
+import { ALLERGENEN, TWIJFEL } from './rules.js';
+
+export const TALEN = ['nl', 'en', 'de', 'fr', 'es', 'it'];
+const alles = (delen) => (delen?.length ? new RegExp(delen.join('|'), 'g') : null);
+const maak = (r) => ({ ...r, rx: alles(r.rx), niet: alles(r.niet) });
+const REGELS = ALLERGENEN.map(maak);
+const TWIJFELS = TWIJFEL.map(maak);
+
+export function normaal(s) {
+  return String(s ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .toLowerCase()
+    .replace(/légumes?/g, 'groente')            // Frans voor groente; Engels "legumes" is wel een peulvrucht
+    .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/_/g, ' ').replace(/[^\S\n]+/g, ' ')
+    .replace(/[\w]+-(?:vrije?|free|frei\w*)\b/g, ' ')
+    .replace(/\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g, ' ');
+}
+
+const zoek = (regel, tekst) => {
+  if (!regel.rx) return null;
+  const t = regel.niet ? tekst.replace(regel.niet, ' | ') : tekst;
+  return t.match(regel.rx)?.[0].trim() ?? null;
+};
+
+// "Kan sporen van X bevatten" en varianten, tot het einde van de zin. Stopt ook bij een haakje:
+// liever een spoor te streng beoordelen dan een ingrediënt te soepel.
+const BEGIN = [
+  '\\bkan\\b[^.;\\n]{0,140}?\\bbevatten', '\\bkan\\s+(?:sporen|bevatten)', '\\bbevat\\s+mogelijk', '\\bsporen\\s+van', '\\b(?:geproduceerd|gemaakt|verwerkt|bereid|verpakt)\\s+in\\s+een',
+  '\\bmay\\s+(?:also\\s+)?contain', '\\btraces?\\s+of', '\\b(?:made|produced|manufactured|packed)\\s+in\\s+a',
+  '\\bkann\\b[^.;\\n]{0,140}?\\benthalten', '\\bkann\\s+spuren', '\\bspuren\\s+von',
+  '\\bpeut\\s+contenir', '\\btraces\\s+(?:eventuelles\\s+)?d', '\\bpuede\\s+contener', '\\btrazas', '\\bpuo\\s+contenere', '\\btracce',
+].join('|');
+const SPOREN = new RegExp(`(?:${BEGIN})(?:[^.;)\\n]|\\.(?=\\d))*?(?=[;)\\n]|\\.(?!\\d)|\\bingredi|\\bzutaten|$)`, 'g');
+export function splits(tekst) {
+  const sporen = [];
+  const rest = tekst.replace(SPOREN, (m) => { sporen.push(m); return ' . '; });
+  return { rest, sporen: sporen.join('\n') };
+}
+
+const alsTekst = (tags) => (tags || []).map((t) => String(t).replace(/^\w\w:/, '').replace(/-/g, ' ')).join('\n');
+const GEWOON = /\b(?:water|suiker|zout|\w*olie|\w*meel|bloem|sugar|salt|oil|flour|zucker|\w*salz|ol|\w*mehl|wasser|eau|sucre|sel|huile|farine|agua|azucar|sal|aceite|harina|acqua|zucchero|sale|olio|farina|cacao|cocoa|kakao)\b/g;
+
+// 'goed', 'deels', 'onleesbaar' of 'ontbreekt'
+function leesbaar(tekst, product) {
+  if (!tekst.trim()) return 'ontbreekt';
+  const gewoon = new Set(tekst.match(GEWOON)).size;
+  const bekend = Number(product.known_ingredients_n) || 0, totaal = bekend + (Number(product.unknown_ingredients_n) || 0);
+  if (!totaal) return gewoon ? 'goed' : 'onleesbaar';
+  if (bekend / totaal >= 0.75) return 'goed';
+  return gewoon >= 3 ? 'deels' : 'onleesbaar';
+}
+
+const eigenRegels = (eigen) => String(eigen || '').split(/[,;\n]/).map((w) => w.trim()).filter((w) => w.length > 1)
+  .map((w) => ({ id: `eigen:${w}`, naam: w, rx: new RegExp(`(?<!\\w)${normaal(w).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`, 'g') }));
+
+/** Beoordeelt een product van Open Food Facts. niveau: 'rood' | 'onbekend' | 'letop' | 'niets'. */
+export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen }) {
+  const bronTekst = [product.ingredients_text, ...TALEN.map((t) => product[`ingredients_text_${t}`])].filter(Boolean);
+  const tekst = normaal([...new Set(bronTekst)].join('\n'));
+  const status = leesbaar(tekst, product);
+  const ingredienten = splits(`${tekst}\n${normaal(alsTekst(product.ingredients_original_tags))}`);
+  const lijst = normaal(alsTekst(product.allergens_tags)), sporenlijst = normaal(alsTekst(product.traces_tags));
+  const naam = normaal(product.product_name);
+  const heeft = (tags, r) => (r.tags || []).some((t) => (tags || []).includes(t));
+
+  const actief = [...REGELS.filter((r) => ['ja', 'onzeker'].includes(keuzes[r.id])), ...eigenRegels(eigen)];
+  const treffers = [];
+  const meld = (r, niveau, bron, woord) => treffers.push({ id: r.id, naam: r.naam, uitleg: r.uitleg, niveau, bron, woord, onzeker: keuzes[r.id] === 'onzeker' });
+
+  for (const r of actief) {
+    const vast = r.mild && keuzes[r.id] === 'onzeker' ? 'letop' : 'rood';
+    const inIngredient = zoek(r, ingredienten.rest);
+    const inSpoor = zoek(r, ingredienten.sporen);
+    const opLijst = heeft(product.allergens_tags, r) || zoek(r, lijst);
+    const opSporenlijst = heeft(product.traces_tags, r) || zoek(r, sporenlijst);
+    if (inIngredient) meld(r, vast, 'ingredient', inIngredient);
+    else if (opLijst && !(inSpoor && opSporenlijst)) meld(r, vast, 'allergenenlijst');
+    else if (inSpoor || opSporenlijst) meld(r, sporenNiveau === 'rood' && vast === 'rood' ? 'rood' : 'letop', 'sporen', inSpoor);
+    else if (zoek(r, naam)) meld(r, 'letop', 'naam', zoek(r, naam));
+  }
+  const rood = new Set(treffers.filter((t) => t.niveau === 'rood').map((t) => t.id));
+  for (const r of TWIJFELS) {
+    const gekozen = r.voor.filter((id) => ['ja', 'onzeker'].includes(keuzes[id]));
+    if (!gekozen.length || r.voor.some((id) => rood.has(id))) continue;
+    const woord = zoek(r, splits(tekst).rest);
+    if (woord || heeft(product.allergens_tags, r)) meld(r, 'letop', 'twijfel', woord);
+    else if (zoek(r, ingredienten.sporen) || heeft(product.traces_tags, r)) meld(r, 'letop', 'sporen');
+  }
+  treffers.sort((a, b) => (a.niveau === 'rood' ? 0 : 1) - (b.niveau === 'rood' ? 0 : 1));
+
+  let niveau = 'niets';
+  if (rood.size) niveau = 'rood';
+  else if (!actief.length || status === 'ontbreekt' || status === 'onleesbaar') niveau = 'onbekend';
+  else if (treffers.length || status === 'deels') niveau = 'letop';
+  return { niveau, treffers, status: actief.length ? status : 'leeg' };
+}

@@ -1,0 +1,32 @@
+# Ontwerp allergenenscanner
+
+**Doel:** in de winkel een streepjescode scannen en zien of er iets in zit dat iemand niet mag hebben.
+**Grens:** de app vervangt het etiket niet. Er is geen groen vinkje en ontbrekende gegevens zijn nooit goed nieuws.
+
+## Oordeel (strengste wint)
+| Niveau | Wanneer |
+| --- | --- |
+| Rood, niet geven | Gekozen allergeen in de ingrediënten of de allergenenlijst |
+| Grijs, onbekend | Product niet gevonden, geen of onleesbare ingrediënten, of niets gekozen. Gevonden sporen worden wel genoemd |
+| Oranje, let op | Sporen, twijfelgevallen (lecithine zonder bron, "plantaardig eiwit", guarpitmeel), allergeen alleen in de productnaam, of deels onleesbare lijst |
+| Blauw, niets gevonden | Volledige lijst, geen treffer. Etiket blijft leidend |
+
+Een netwerkfout is een foutmelding en nooit een oordeel.
+
+## Instellingen
+- Per allergeen: nee, niet zeker, ja. "Niet zeker" is net zo streng als "ja", maar staat erbij vermeld. Bij verwante stoffen (guar, johannesbrood) geeft "niet zeker" oranje en "ja" rood.
+- Standaard: melk, soja en erwt op ja; andere peulvruchten en verwanten op niet zeker.
+- Sporen: let op (standaard) of niet geven.
+- Eigen woorden voor wat niet in de lijst staat. Alleen die letterlijke woorden worden gezocht.
+- Opslag in de browser, dus per telefoon. Het scanscherm toont waarop gecontroleerd wordt.
+
+## Aanpak
+- Gekozen: statische webapp zonder build-stap, zoals Meet in the Middle.
+- Afgevallen: native app (appwinkel en kosten) en alleen het allergenenveld van de database gebruiken (erwt en andere peulvruchten staan daar niet in).
+- Woorden worden gezocht in Nederlands, Engels, Duits, Frans, Spaans en Italiaans, in alle beschikbare taalversies.
+- Streepjescodes: zxing (lokaal meegeleverd), want iPhones hebben geen ingebouwde herkenning. Een code telt pas na twee gelijke lezingen.
+
+## Bouwvolgorde
+1. `src/rules.js` en `src/check.js`: woordenlijsten en oordeel, test eerst.
+2. `src/settings.js`, `src/api.js`: opslag, controlecijfer en ophalen, test eerst.
+3. Scherm, camera en vormgeving, getest in een browser met nagebootste camera.
