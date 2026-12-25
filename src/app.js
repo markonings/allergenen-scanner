@@ -3,6 +3,7 @@ import { beoordeel } from './check.js';
 import { lees, bewaar, samenvatting, STANDAARD } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
+import { startOffline } from './offline.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
@@ -254,4 +255,10 @@ function toonTab(eerste) {
 }
 addEventListener('hashchange', () => toonTab());
 
-bouwInstellingen(); toonChecks(); toonTab(true);
+/* ── Zonder internet ── */
+const toonNet = () => { $('offline').hidden = navigator.onLine; };
+addEventListener('online', toonNet); addEventListener('offline', toonNet);
+
+bouwInstellingen(); toonChecks(); toonTab(true); toonNet();
+// Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
+startOffline(() => !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value);

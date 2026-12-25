@@ -17,6 +17,10 @@ npm test
 
 De camera werkt alleen via `localhost` of `https`.
 
+## Zonder internet
+
+De app zet zichzelf klaar voor offline gebruik (`sw.js`). Gerecht en Instellingen werken dan volledig; een product opzoeken niet. Draai `npm run sw` na elke wijziging en vóór het publiceren, anders krijgen telefoons de nieuwe versie niet. `npm test` controleert dit.
+
 ## Structuur
 
 - `src/rules.js`: woordenlijsten per allergeen

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8766",
+    "sw": "node scripts/sw.mjs",
     "test": "node --test"
   }
 }

@@ -179,3 +179,4 @@ details.group .row { margin-top: 4px; }
 @media (max-width: 350px) { .seg span { font-size: .82rem; } .tabs .icon { display: none; } .tabs a { font-size: .9rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .warn.first { margin: 0 0 16px; }
+.banner { padding: 14px 18px; border-radius: 20px; background: #ffa62b; color: var(--ink); font-weight: 700; }

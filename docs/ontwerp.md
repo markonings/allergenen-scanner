@@ -43,3 +43,6 @@ Tabblad voor de horeca. De app herkent een ingetypt gerecht in een ingebouwde li
 - Wat de gebruiker uittikt telt niet meer mee. Een vermoede tikfout wordt gemeld en geeft nooit blauw.
 - Geen AI: die vraagt een server met sleutel, kost geld per vraag en kan elke keer iets anders antwoorden. De lijst is te controleren.
 - De recepten zijn algemene kennis en niet door een kok of diëtist nagekeken.
+
+## Zonder internet
+De hele app staat op de telefoon. Productgegevens worden bewust niet bewaard: een oud recept zou dan actueel lijken. Een nieuwe versie wordt alleen compleet geïnstalleerd en gaat pas aan als er geen resultaat of camera open is.
