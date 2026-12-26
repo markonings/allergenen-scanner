@@ -93,3 +93,8 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - MyCasa is als bron weggehaald. Onder veel titels stond dezelfde ingevulde tekst ("Spicy Hamburger" had de ingrediënten van een groenteschotel). Kopieën zijn te vinden, een verzonnen lijst die één keer voorkomt niet.
 - Een recept valt af als de titel eten noemt dat niet in de ingrediënten staat (`src/kwaliteit.js`).
 - Lekkere Maaltijd kent geen lunch of bakken. `deelIn` leidt dat af uit de titel. Maaltijden zonder recepten staan niet op het keuzescherm.
+
+## Eigen recepten
+- `src/eigen.js` bevat 40 recepten voor ontbijt, tussendoor en toetje, waar de bron er bijna geen heeft. Ze zijn door AI geschreven en niet nagekookt. Dat staat bij elk recept.
+- Ze zijn vast, dus na te lezen, en gaan door dezelfde controle als de rest. Een test eist dat alle 40 zonder vervanging passen bij de standaardinstellingen.
+- Lukt het ophalen van de andere recepten niet, dan toont de app de eigen recepten met een knop om het opnieuw te proberen.

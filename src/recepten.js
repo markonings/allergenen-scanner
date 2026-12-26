@@ -5,6 +5,7 @@ import { ontleed } from './eten.js';
 import { metrisch } from './metriek.js';
 import { deelIn } from './filter.js';
 import { mistIets } from './kwaliteit.js';
+import { EIGEN } from './eigen.js';
 
 const LETTERS = [...'abcdefghijklmnopqrstuvwyz'];
 const KAST = 'recepten-3', WEEK = 7 * 864e5;
@@ -75,6 +76,12 @@ export function zetMaaltijd(r) {
   };
 }
 
+/** Een eigen recept uit eigen.js. De momenten staan daar vast. */
+export const zetEigen = (r) => ({
+  id: `ai-${r.titel.toLowerCase().replace(/[^a-z]+/g, '-')}`, taal: 'nl', naam: r.titel, land: '', momenten: r.momenten, porties: r.porties, minuten: r.minuten, foto: '', eigen: true,
+  ingredienten: r.ingredienten.map((i) => regel(i.naam, i.hoeveel)), stappen: r.stappen, bron: null,
+});
+
 /* ── Ophalen ── */
 const kies = (velden) => (m) => Object.fromEntries(velden.filter((k) => m[k]).map((k) => [k, m[k]]));
 async function haal(url) {
@@ -109,14 +116,17 @@ async function laadBron(naam) {
 }
 
 const bezig = new Map();
-/** Alle recepten in een taal. Valt een bron weg, dan krijg je de andere; pas zonder alle bronnen volgt een fout. */
+/** Alle recepten in een taal. Lukt ophalen niet, dan krijg je de eigen recepten met `onvolledig: true`; zijn die er niet, dan volgt een fout. */
 export function laadRecepten(taal = 'nl') {
   if (!bezig.has(taal)) {
     globalThis.caches?.open(KAST).then((c) => c.delete('mycasa.json')).catch(() => {});   // eerdere bron, niet betrouwbaar genoeg
     bezig.set(taal, Promise.allSettled(PER_TAAL[taal].map(laadBron)).then((uit) => {
       const goed = uit.filter((u) => u.status === 'fulfilled').flatMap((u) => u.value);
-      if (goed.length < 1 || uit.some((u) => u.status === 'rejected')) bezig.delete(taal);
+      const mislukt = !goed.length || uit.some((u) => u.status === 'rejected');
+      if (mislukt) bezig.delete(taal);
+      if (taal === 'nl') goed.push(...EIGEN.map(zetEigen));
       if (!goed.length) throw new Error('De recepten ophalen lukt nu niet. Controleer je internet en probeer het opnieuw.');
+      goed.onvolledig = mislukt;
       return goed;
     }));
   }

@@ -383,14 +383,14 @@ const foto = (r, maat, px) => { const f = el('img'); f.src = r.maten ? `${r.foto
 function toonRecepten(eerste) {
   const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
   if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; gekozen = { soort: gekozen.soort, zoek: '' }; }
-  const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal) recepten = r; });
+  const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal && r !== recepten) { recepten = r; gevonden = {}; } });
   if (!m) {
     klaarMetLaden.catch(() => {});
     const tegels = el('div', 'meals'), hier = location.hash;
     // Zodra de recepten er zijn, laten we maaltijden zonder recepten weg.
     if (!recepten) klaarMetLaden.then(() => { if (location.hash === hier && !$('recepten')?.hidden) toonRecepten(true); }, () => {});
-    tegels.append(...MOMENTEN.filter((x) => !x.onder && (!recepten || recepten.some((r) => r.momenten.includes(x.id)))).map((x) => link(x.naam, `#recepten/${x.id}`, '')));
-    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd.' : 'Recepten van TheMealDB, in het Engels.'));
+    tegels.append(...MOMENTEN.filter((x) => !x.onder && (!recepten || recepten.onvolledig || recepten.some((r) => r.momenten.includes(x.id)))).map((x) => link(x.naam, `#recepten/${x.id}`, '')));
+    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd, en eigen recepten die door AI zijn geschreven.' : 'Recepten van TheMealDB, in het Engels.'));
   } else if (!recepten) {
     const hier = location.hash, stand = el('p', 'pitch', 'Recepten ophalen. De eerste keer duurt dat even.');
     stand.setAttribute('role', 'status');
@@ -448,6 +448,7 @@ function toonLijst(vak, m, id) {
     vulLijsten();
     for (const k of mappen) k.hidden = !wis.hidden;
     const eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length;
+    stand.hidden = !alles.length && recepten.onvolledig;
     stand.textContent = lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilNu ? 'waarin je iets moet vervangen vanwege' : 'zonder'} ${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.`
       : alles.length ? 'Niets gevonden. Wis de filters of zoek iets anders.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.';
     ul.replaceChildren(...lijst.slice(0, getoond).map((x) => {
@@ -465,6 +466,11 @@ function toonLijst(vak, m, id) {
   }
   vak.append(...mappen);
   if (alles.length) vak.append(veld, balk, wis, keuze);
+  if (recepten.onvolledig) {
+    const b = el('button', 'more-btn', 'Probeer opnieuw'); b.type = 'button';
+    b.addEventListener('click', () => { recepten = null; gevonden = {}; toonRecepten(true); });
+    vak.append(el('p', 'pitch', 'Niet alle recepten zijn opgehaald. Controleer je internet.'), b);
+  }
   vak.append(stand, ul, meer);
   if (afgevallen) vak.append(el('p', 'dropped', `${afgevallen} ${afgevallen === 1 ? 'recept past' : 'recepten passen'} niet bij je keuzes, of de app is er niet zeker van.`));
   teken();
@@ -493,7 +499,7 @@ function toonRecept(vak, m, r) {
   stap.lang = r.taal; stap.append(...r.stappen.map((t) => { const li = el('li'), zin = el('div'); zin.append(...streep(t, zoektekst(r, t), r.vervangen)); li.append(zin); return li; }));
   if (r.foto) { const f = foto(r, 'medium', 350); f.className = 'dish-photo'; kaartje.append(f); }
   const kop = el('h2', '', r.naam); kop.lang = r.taal;
-  const feit = [r.minuten ? `${r.minuten} minuten` : '', r.porties ? `${r.porties} personen` : ''].filter(Boolean).join(', ');
+  const feit = [r.minuten ? `${r.minuten} minuten` : '', r.porties ? `${r.porties} ${r.eigen ? 'porties of stuks' : 'personen'}` : ''].filter(Boolean).join(', ');
   kaartje.append(kop); if (feit) kaartje.append(el('p', 'note', feit));
   kaartje.append(el('h3', 'gap', 'Ingrediënten'), ingr);
   if (ruil.length) {
@@ -514,8 +520,8 @@ function toonRecept(vak, m, r) {
   kaartje.append(el('h3', 'gap', 'Zo maak je het'));
   if (en) kaartje.append(buiten('Vertaal de stappen met Google', `https://translate.google.com/?${new URLSearchParams({ sl: 'en', tl: 'nl', op: 'translate', text: r.stappen.join('\n').slice(0, 4900) })}`, ''));
   kaartje.append(stap,
-    el('p', 'note end', `De app controleert de ingrediënten en de stappen, maar het recept komt van ${r.bron.naam} en kan fouten bevatten. Vergelijk het met het origineel en lees altijd elk etiket. Bijna alles kan sporen bevatten.`),
-    buiten(`Bekijk op ${r.bron.naam}`, r.bron.url, ''));
+    el('p', 'note end', r.eigen ? 'Dit recept is door AI geschreven en niet door een mens nagekookt. De app controleert de ingrediënten en de stappen, maar er kunnen fouten in staan. Lees altijd elk etiket. Bijna alles kan sporen bevatten.' : `De app controleert de ingrediënten en de stappen, maar het recept komt van ${r.bron.naam} en kan fouten bevatten. Vergelijk het met het origineel en lees altijd elk etiket. Bijna alles kan sporen bevatten.`),
+    ...(r.bron ? [buiten(`Bekijk op ${r.bron.naam}`, r.bron.url, '')] : []));
   if (r.origineel) kaartje.append(buiten('Bekijk het originele recept', r.origineel, ''));
   vak.replaceChildren(link(`Terug naar ${m.naam.toLowerCase()}`, `#recepten/${m.id}`, 'text-btn'), kaartje);
 }

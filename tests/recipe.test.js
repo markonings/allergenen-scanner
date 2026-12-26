@@ -157,9 +157,9 @@ test('Nederlandse recepten: fout bij ophalen, daarna opnieuw proberen lukt, en M
   const echt = globalThis.fetch, gevraagd = [];
   try {
     globalThis.fetch = async () => { throw new TypeError('stuk'); };
-    await assert.rejects(laadRecepten('nl'));
+    const deel = await laadRecepten('nl'); assert.equal(deel.onvolledig, true); assert.ok(deel.every((r) => r.eigen));
     globalThis.fetch = async (u) => { gevraagd.push(new URL(u).host); return new Response(JSON.stringify({ recepten: [{ id: 3, titel: 'Nasi', ingredienten: [{ naam: 'rijst' }] }] })); };
-    assert.deepEqual((await laadRecepten('nl')).map((r) => r.id), ['lm-3']);
+    const alles = await laadRecepten('nl'); assert.equal(alles.onvolledig, false); assert.deepEqual(alles.filter((r) => !r.eigen).map((r) => r.id), ['lm-3']);
     assert.deepEqual(gevraagd, ['www.lekkeremaaltijd.nl']);
   } finally { globalThis.fetch = echt; }
 });
