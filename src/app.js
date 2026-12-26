@@ -453,8 +453,7 @@ function toonLijst(vak, m, id) {
       : alles.length ? 'Niets gevonden. Wis de filters of zoek iets anders.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.';
     ul.replaceChildren(...lijst.slice(0, getoond).map((x) => {
       const li = el('li'), rij = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
-      t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
-      if (x.eigen) t.append(el('em', 'ai', 'AI-gegenereerd'));
+      t.append(metSter(el('b', '', x.naam), x), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
       if (x.foto) rij.append(foto(x, 'small', 72));
       rij.append(t); li.append(rij); return li;
     }));
@@ -488,6 +487,14 @@ function streep(t, zoekIn, woorden) {
   return [...uit, t.slice(i)];
 }
 
+/** Zet bij een recept van AI een sterretje achter de naam, vast aan het laatste woord. Een schermlezer leest "AI-gegenereerd" voor. */
+function metSter(kop, r) {
+  if (!r.eigen) return kop;
+  const i = r.naam.lastIndexOf(' ') + 1, eind = el('span', 'vast', r.naam.slice(i)), ster = el('span', 'ai');
+  ster.setAttribute('role', 'img'); ster.setAttribute('aria-label', 'AI-gegenereerd');
+  eind.append(ster); kop.replaceChildren(r.naam.slice(0, i), eind); return kop;
+}
+
 function toonRecept(vak, m, r) {
   const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length), ruil = [...new Map(r.ingredienten.flatMap((i) => i.ruil || []).map((d) => [d.naam + d.en.toLowerCase(), d])).values()], en = r.taal === 'en';
   ingr.append(...r.ingredienten.map((i) => {
@@ -499,9 +506,8 @@ function toonRecept(vak, m, r) {
   }));
   stap.lang = r.taal; stap.append(...r.stappen.map((t) => { const li = el('li'), zin = el('div'); zin.append(...streep(t, zoektekst(r, t), r.vervangen)); li.append(zin); return li; }));
   if (r.foto) { const f = foto(r, 'medium', 350); f.className = 'dish-photo'; kaartje.append(f); }
-  const kop = el('h2', '', r.naam); kop.lang = r.taal;
+  const kop = metSter(el('h2', '', r.naam), r); kop.lang = r.taal;
   const feit = [r.minuten ? `${r.minuten} minuten` : '', r.porties ? `${r.porties} ${r.eigen ? 'porties of stuks' : 'personen'}` : ''].filter(Boolean).join(', ');
-  if (r.eigen) kaartje.append(el('p', 'ai', 'AI-gegenereerd recept'));
   kaartje.append(kop); if (feit) kaartje.append(el('p', 'note', feit));
   kaartje.append(el('h3', 'gap', 'Ingrediënten'), ingr);
   if (ruil.length) {
