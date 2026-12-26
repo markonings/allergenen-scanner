@@ -1,54 +1,75 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INGREDIENTEN, RECEPTEN, MOMENTEN } from '../src/recipes.js';
-import { zoekRecepten } from '../src/recipe.js';
+import { VOEDSEL } from '../src/foods.js';
+import { zet, momenten, laadRecepten } from '../src/mealdb.js';
+import { zoekRecepten, pas } from '../src/recipe.js';
 import { zoekAllergenen } from '../src/check.js';
 import { ALLERGENEN } from '../src/rules.js';
 import { STANDAARD } from '../src/settings.js';
 
-const met = (keuzes, eigen = '') => ({ ...STANDAARD, keuzes: { ...STANDAARD.keuzes, ...keuzes }, eigen });
-const alle = (inst) => MOMENTEN.flatMap((m) => zoekRecepten(inst, m.id).past);
+const geen = Object.fromEntries(ALLERGENEN.map((a) => [a.id, 'nee']));
+const inst = (keuzes, eigen = '') => ({ keuzes: { ...geen, ...keuzes }, sporen: 'letop', eigen, soort: {} });
+const maal = (ingr, stappen = 'Mix it.\r\nCook it.', extra = {}) => zet({ idMeal: '1', strMeal: 'Test', strCategory: 'Beef', strInstructions: stappen, ...Object.fromEntries(ingr.flatMap((x, i) => [[`strIngredient${i + 1}`, x], [`strMeasure${i + 1}`, '2 tbsp']])), ...extra });
 
-test('lijsten kloppen: bestaande allergenen en ingrediënten, geen dubbele recepten', () => {
+test('ingrediëntenlijst: bestaande allergenen, en niets wat de scanner wel ziet', () => {
   const ids = new Set(ALLERGENEN.map((a) => a.id));
-  for (const i of Object.values(INGREDIENTEN)) for (const a of [...i.bevat, ...i.check]) assert.ok(ids.has(a), `${i.id}: ${a}`);
-  for (const r of RECEPTEN) {
-    assert.ok(MOMENTEN.some((m) => m.id === r.moment), r.naam); assert.ok(r.minuten > 0 && r.stappen.length > 1, r.naam);
-    for (const { hoeveel, opties } of r.ingredienten) { assert.match(hoeveel, /^\d/, r.naam); for (const o of opties) assert.ok(INGREDIENTEN[o], `${r.naam}: ${o}`); }
-  }
-  assert.equal(new Set(RECEPTEN.map((r) => r.id)).size, RECEPTEN.length);
-  const gebruikt = new Set(RECEPTEN.flatMap((r) => r.ingredienten.flatMap((i) => i.opties)));
-  assert.deepEqual(Object.keys(INGREDIENTEN).filter((i) => !gebruikt.has(i)), []);
-});
-test('controle met de scanner: elk allergeen in een naam staat ook in de lijst', () => {
-  for (const i of Object.values(INGREDIENTEN)) for (const { id, woord } of zoekAllergenen(i.naam)) assert.ok(i.bevat.includes(id), `${i.id} mist ${id} (${woord})`);
-});
-test('titel en stappen noemen geen allergeen dat niet bij de ingrediënten staat', () => {
-  for (const r of RECEPTEN) {
-    const bekend = new Set(r.ingredienten.flatMap((i) => i.opties.flatMap((o) => INGREDIENTEN[o].bevat)));
-    for (const { id, woord } of zoekAllergenen([r.naam, ...r.stappen].join('\n'))) assert.ok(bekend.has(id), `${r.naam} mist ${id} (${woord})`);
+  // Namen die op een ander allergeen lijken, bewust nagekeken.
+  const schijn = { 'chilled butter': 'paprika', 'flax eggs': 'ei', 'self-raising flour': 'druif', 'grape nut cereal': 'druif', 'fried ripe bananas': 'ananas', 'beef tomatoes': 'rund', 'grape tomatoes': 'druif', 'banana pepper': 'banaan', 'egg plants': 'ei', 'oyster mushrooms': 'weekdier', 'turkey ham': 'varken', 'corned beef': 'mais', 'duck sauce': 'kip', 'rice wine': 'druif', 'shaoxing wine': 'druif', 'vegan butter': 'melk' };
+  for (const [en, v] of VOEDSEL) {
+    for (const a of [...v.bevat, ...v.check]) assert.ok(ids.has(a), `${en}: ${a}`);
+    for (const { id } of [...zoekAllergenen(en), ...zoekAllergenen(v.naam)]) assert.ok(v.bevat.includes(id) || schijn[en] === id, `${en} mist ${id}`);
   }
 });
-test('beginstand: genoeg keuze en nergens een gekozen allergeen', () => {
-  for (const m of MOMENTEN) assert.ok(zoekRecepten(STANDAARD, m.id).past.length >= 6, m.id);
-  for (const r of alle(STANDAARD)) for (const i of r.ingredienten) for (const { id } of zoekAllergenen(i.naam)) assert.equal(STANDAARD.keuzes[id], 'nee', `${r.naam}: ${i.naam}`);
+test('gewone Engelse woorden die de scanner niet kent', () => {
+  for (const [en, id] of [['flour', 'gluten'], ['bread', 'tarwe'], ['paneer', 'melk'], ['puff pastry', 'melk'], ['mackerel', 'vis'], ['clams', 'weekdier'], ['soy sauce', 'tarwe'], ['worcestershire sauce', 'vis'], ['hoisin sauce', 'soja'], ['hummus', 'sesam'], ['bean sprouts', 'bonen'], ['black eyed peas', 'erwt'], ['mayonnaise', 'ei']]) assert.ok(VOEDSEL.get(en).bevat.includes(id), `${en}: ${id}`);
 });
-test('elk allergeen los: geen enkel passend recept bevat het', () => {
-  for (const a of ALLERGENEN) for (const k of ['ja', 'onzeker']) for (const r of alle(met({ [a.id]: k }))) for (const i of r.ingredienten) {
-    const bron = Object.values(INGREDIENTEN).find((x) => x.naam === i.naam);
-    assert.ok(!bron.bevat.includes(a.id), `${a.id}: ${r.naam}`);
-  }
+test('een gekozen ingrediënt valt af, ook bij niet zeker', () => {
+  assert.equal(pas(maal(['Beef', 'Butter']), inst({ melk: 'ja' })), null);
+  assert.equal(pas(maal(['Beef', 'Butter']), inst({ melk: 'onzeker' })), null);
+  assert.ok(pas(maal(['Beef', 'Butter']), inst({ ei: 'ja' })));
 });
-test('vervangt een ingrediënt als dat kan', () => {
-  const r = alle(met({ gluten: 'ja' })).find((x) => x.naam === 'Spaghetti bolognese');
-  assert.equal(r.ingredienten[0].naam, 'glutenvrije pasta');
-  assert.ok(!alle(met({ gluten: 'ja' })).some((x) => x.naam === 'Pizza met groente'));
+test('een onbekend ingrediënt laat het recept altijd afvallen', () => assert.equal(pas(maal(['Beef', 'Mystery Powder']), inst({ ei: 'ja' })), null));
+test('een allergeen dat alleen in de bereiding, titel of hoeveelheid staat telt mee', () => {
+  assert.equal(pas(maal(['Beef'], 'Fry in butter.\nServe.'), inst({ melk: 'ja' })), null);
+  assert.equal(pas(maal(['Beef'], 'Dust with flour.\nServe.'), inst({ gluten: 'ja' })), null);
+  assert.equal(pas(maal(['Beef'], undefined, { strMeal: 'Beef with cheese' }), inst({ melk: 'ja' })), null);
+  assert.equal(pas(maal(['Beef'], undefined, { strMeasure1: '1 lb (or tofu)' }), inst({ soja: 'ja' })), null);
+  assert.ok(pas(maal(['Rice Flour'], 'Mix the rice flour until creamy.\nServe.'), inst({ gluten: 'ja', melk: 'ja' })));
 });
-test('noemt wat je op het etiket moet nalezen', () => {
-  const r = alle(STANDAARD).find((x) => x.naam === 'Roerei met tomaat op toast');
-  assert.deepEqual(r.ingredienten.find((i) => i.naam === 'brood').check.slice(0, 3), ['Melk', 'Soja', 'Erwt']);
+test('zonder ingrediënten of bereiding geen recept', () => {
+  assert.equal(pas(maal([]), inst({ ei: 'ja' })), null);
+  assert.equal(pas(maal(['Beef'], ''), inst({ ei: 'ja' })), null);
 });
-test('eigen woorden vallen ook af', () => {
-  assert.ok(!alle(met({}, 'kaneel')).some((r) => r.ingredienten.some((i) => i.naam === 'kaneel')));
-  assert.equal(zoekRecepten({ ...STANDAARD, keuzes: Object.fromEntries(ALLERGENEN.map((a) => [a.id, 'nee'])) }, 'lunch').leeg, true);
+test('noemt wat je moet nalezen, vaste keuzes voorop', () => {
+  const r = pas(maal(['Tuna']), { ...inst({ soja: 'onzeker', melk: 'ja' }) });
+  assert.deepEqual(r.ingredienten[0].check, ['Melk', 'Soja?']);
+  assert.equal(r.ingredienten[0].naam, 'vis'); assert.equal(r.ingredienten[0].hoeveel, '2 el');
+});
+test('eigen woorden werken in het Nederlands en Engels', () => {
+  assert.equal(pas(maal(['Cinnamon']), inst({}, 'kaneel')), null);
+  assert.equal(pas(maal(['Cinnamon']), inst({}, 'cinnamon')), null);
+});
+test('moment volgt uit categorie en naam', () => {
+  assert.deepEqual(momenten('Breakfast', 'Fruit bowl'), ['ontbijt']);
+  assert.deepEqual(momenten('Dessert', 'Carrot Cake'), ['toetje', 'bakken']);
+  assert.ok(momenten('Vegetarian', 'Leek soup').includes('lunch'));
+  assert.ok(!momenten('Dessert', 'Fruit salad').includes('lunch'));
+});
+test('stappen: losse nummers weg, vreemde adressen geweigerd', () => {
+  const r = maal(['Beef'], 'step 1\r\nFry.\r\n\r\n2.\r\nServe.', { strSource: 'javascript:alert(1)', strMealThumb: 'https://evil.example/x.jpg' });
+  assert.deepEqual(r.stappen, ['Fry.', 'Serve.']); assert.equal(r.bron, ''); assert.equal(r.foto, '');
+});
+test('beginstand en lege keuze', () => {
+  const lijst = [maal(['Beef', 'Rice']), maal(['Beef', 'Milk'])];
+  const z = zoekRecepten(lijst, STANDAARD, 'diner');
+  assert.equal(z.past.length, 1); assert.equal(z.afgevallen, 1); assert.equal(zoekRecepten(lijst, inst({}), 'diner').leeg, true);
+});
+test('ophalen: fout geeft een melding en daarna kan het opnieuw', async () => {
+  const echt = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('offline'); };
+    await assert.rejects(laadRecepten(), /internet/);
+    globalThis.fetch = async (u) => new Response(JSON.stringify({ meals: String(u).endsWith('f=b') ? [{ idMeal: '7', strMeal: 'Beef', strCategory: 'Beef', strInstructions: 'Fry.', strIngredient1: 'Beef' }] : null }));
+    assert.equal((await laadRecepten())[0].id, '7');
+  } finally { globalThis.fetch = echt; }
 });

@@ -67,6 +67,10 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 ## Stap 1, startscherm en recepten
 - De app begint met de allergieën. Pas na "Verder" komen het startscherm en de tabs. Daarna opent de app op het startscherm.
 - Allergie of intolerantie: een schuif per gekozen allergeen, standaard allergie. Intolerantie maakt alleen sporen milder (nooit rood) en past de tekst op de keukenkaart aan. Een ingrediënt dat er echt in zit, blijft rood. "Melk" blijft ook lactosevrije melk afkeuren, want daar zit melkeiwit in.
-- De recepten zitten in de app. Een receptensite geeft geen betrouwbare gegevens over bijvoorbeeld erwt of lupine, en vraagt internet.
-- Per ingrediënt staat vast wat er altijd in zit en wat erin kan zitten. Het eerste laat een recept afvallen (of kiest een vervanger), het tweede komt op de lijst "Lees deze etiketten na". "Niet zeker" telt even streng als "ja".
-- De tests halen elke naam, titel en stap door de scanner. Zo valt een vergeten allergeen op.
+
+## Recepten van TheMealDB
+- Gekozen omdat er geen geheime sleutel in de openbare code hoeft, de API vanuit de browser werkt en de voorwaarden kopiëren en aanpassen toestaan. Spoonacular en Edamam vragen een eigen sleutel. Sleutel "1" is voor tests en persoonlijk gebruik. Voor een app in een appstore vraagt TheMealDB een betaalde sleutel.
+- TheMealDB geeft geen allergenen. Elke ingrediëntnaam is in `src/foods.js` gekoppeld aan wat er altijd in zit en wat erin kan zitten. Staat een naam daar niet in, dan valt het recept af.
+- Ook de titel, de hoeveelheden en de bereiding gaan door de scanner. Dat vangt recepten waarvan de ingrediëntenlijst niet volledig is, zoals boter die pas in een stap opduikt.
+- De app haalt alle recepten in een keer op en bewaart ze een week. Allergieën gaan niet naar TheMealDB.
+- "Mag wel / Niet zeker / Mag niet" in plaats van "Nee / Niet zeker / Ja": "ja" kon ook "ja, dat mag" betekenen.

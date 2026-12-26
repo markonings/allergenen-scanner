@@ -307,3 +307,15 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 .tabs a { flex-direction: column; gap: 2px; min-width: 0; padding: 0; border-radius: 24px; font-size: .78rem; }
 .tabs a[aria-current] { flex-grow: 1.1; }
 @media (max-width: 350px) { .tabs .icon { display: block; } .tabs a { font-size: .68rem; } }
+
+/* ── Recepten van TheMealDB ── */
+.dishes a { display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; min-height: 92px; }
+.dishes div { min-width: 0; padding-left: 6px; overflow-wrap: anywhere; }
+.dishes img { flex-shrink: 0; width: 72px; height: 72px; object-fit: cover; border-radius: 18px; background: #e3d7ff; }
+.dish-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 18px; border-radius: 22px; background: var(--block-2); }
+.ingrs small { display: block; color: var(--text-2); font-size: .88rem; font-weight: 500; }
+.ingrs li > * { min-width: 0; overflow-wrap: anywhere; }
+.steps li { overflow-wrap: anywhere; }
+.more-btn { min-height: 56px; border: 0; border-radius: 99px; background: var(--brand-2); color: #fff; font-weight: 700; }
+/* "Mag niet" is rood, zodat het niet als toestemming leest */
+.seg input[value=ja]:checked + span { background: #c81e0f; color: #fff; }

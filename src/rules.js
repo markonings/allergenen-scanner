@@ -25,7 +25,7 @@ const MELK_NIET = [
 export const GROEPEN = [
   { id: 'melk', naam: 'Melk' },
   { id: 'peul', naam: 'Peulvruchten' },
-  { id: 'verwant', naam: 'Verwant aan peulvruchten', uitleg: 'Vaak in kleine hoeveelheden, bijvoorbeeld als verdikkingsmiddel. "Niet zeker" geeft hier oranje, "ja" geeft rood.' },
+  { id: 'verwant', naam: 'Verwant aan peulvruchten', uitleg: 'Vaak in kleine hoeveelheden, bijvoorbeeld als verdikkingsmiddel. "Niet zeker" geeft hier oranje, "mag niet" geeft rood.' },
   { id: 'granen', naam: 'Granen' },
   { id: 'noten', naam: 'Noten' },
   { id: 'zaden', naam: 'Zaden en mosterd' },

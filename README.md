@@ -7,7 +7,7 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 - **Oordeel:** niet geven (rood), let op (oranje), onbekend (grijs) of niets gevonden (blauw). Er is bewust geen groen vinkje.
 - **Product toevoegen:** staat een product of de ingrediëntenlijst niet in Open Food Facts, dan brengt de app je naar het formulier daar.
 - **Eerst je allergieën:** kies wat niet mag, met per allergeen een schuif voor allergie of intolerantie. Daarna kies je: scannen of recepten zoeken.
-- **Recepten:** 49 recepten van ontbijt tot bakken, gefilterd op je keuzes. Per recept zie je welke etiketten je moet nalezen. Gemaakt met AI, niet nagekookt.
+- **Recepten:** ruim 750 recepten van [TheMealDB](https://www.themealdb.com), gefilterd op je keuzes. Per recept zie je welke etiketten je moet nalezen. Eenmaal opgehaald werken ze ook zonder internet.
 - **Etiket:** typ of plak de ingrediënten als een product niet in de database staat. Werkt ook zonder internet.
 - **Gerecht:** typ wat je in een restaurant wilt bestellen. De app doet een aanname over de ingrediënten en geeft een vraag voor de bediening.
 - **Kaart voor de keuken:** je allergenen in 31 talen, om aan de bediening te laten zien. Werkt ook zonder internet. Vertaald met AI en niet nagekeken door moedertaalsprekers.
@@ -34,7 +34,7 @@ De app zet zichzelf klaar voor offline gebruik (`sw.js`). Gerecht en Instellinge
 - `src/check.js`: het oordeel
 - `src/dishes.js`, `src/dish.js`: gerechten met aannames, en het herkennen daarvan
 - `src/cards.js`, `src/card.js`: vertalingen en opbouw van de kaart voor de keuken
-- `src/recipes.js`, `src/recipe.js`: recepten en het filter daarop
+- `src/mealdb.js`, `src/foods.js`, `src/recipe.js`: recepten ophalen, hun ingrediënten koppelen aan allergenen, en het filter
 - `src/settings.js`, `src/api.js`, `src/scan.js`, `src/app.js`: opslag, productdatabase, camera, scherm
 - `vendor/zxing/`: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT)
 - `docs/ontwerp.md`: keuzes en grenzen
