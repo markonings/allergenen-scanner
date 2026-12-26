@@ -21,6 +21,9 @@ let scannen = false;
 const TITEL = { rood: 'Niet geven', letop: 'Let op', onbekend: 'Onbekend', niets: 'Niets gevonden' };
 const ICOON = { rood: '✕', letop: '!', onbekend: '?', niets: 'i' };
 
+/** Telt alleen dát een onderdeel is gebruikt, en alleen na akkoord. Stuur nooit allergieën, producten, gerechten, recepten of uitslagen mee. */
+const meet = (naam) => window.meet?.(naam);
+
 /* ── Scherm ── */
 function fout(tekst) { $('error').textContent = tekst || ''; $('error').hidden = !tekst; }
 
@@ -126,6 +129,7 @@ async function controleer(code) {
     const product = winkelcode(code) === 'eigen' ? null : await haalProduct(code, { signal: deze.signal });
     if (bezig !== deze) return;
     laatste = { code, product };
+    meet('product_gecontroleerd');
     toonResultaat();
     $('result').focus({ preventScroll: true });
     scrollTo({ top: 0 });
@@ -153,6 +157,7 @@ $('labelForm').addEventListener('submit', (e) => {
   bezig?.abort(); bezig = null; $('mark').classList.remove('busy');
   sluitCamera(); fout(); $('labelText').blur();
   laatste = { etiket: true, product: vanEtiket(tekst) };
+  meet('etiket_gecontroleerd');
   // Leegmaken: een volgende controle mag niet met de tekst van het vorige product beginnen.
   $('labelText').value = ''; $('label').open = false;
   toonResultaat();
@@ -248,6 +253,7 @@ function zoekGerecht(tekst) {
   if (!tekst.trim()) return $('dish').focus();
   $('dish').value = tekst; $('dish').blur(); $('dishHints').replaceChildren();
   gerecht = { h: herken(tekst), uit: new Set() };
+  meet('gerecht_bekeken');
   toonGerecht();
   $('dishResult').focus({ preventScroll: true });
   scrollTo({ top: 0 });
@@ -300,7 +306,7 @@ let wakker = null;
 const houdWakker = async () => { try { wakker = await navigator.wakeLock?.request('screen'); if (!$('card').open) wakker?.release(); } catch { /* dan gaat het scherm gewoon uit */ } };
 $('card').addEventListener('close', () => { wakker?.release().catch(() => {}); wakker = null; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('card').open) houdWakker(); });
-$('openCard').addEventListener('click', () => { $('cardMaybe').checked = true; toonKaart(); $('card').showModal(); $('card').scrollTop = 0; houdWakker(); });
+$('openCard').addEventListener('click', () => { meet('keukenkaart_geopend'); $('cardMaybe').checked = true; toonKaart(); $('card').showModal(); $('card').scrollTop = 0; houdWakker(); });
 
 /* ── Instellingen ── */
 const telGroep = (id) => ALLERGENEN.filter((a) => a.groep === id && inst.keuzes[a.id] !== 'nee').length;
@@ -408,7 +414,7 @@ function toonRecepten(eerste) {
 let gekozen = { zoek: '' };
 function toonLijst(vak, m, id) {
   const { leeg, past, ruil, afgevallen } = zoek(m.id), r = [...past, ...ruil].find((x) => x.id === id);
-  if (r) return toonRecept(vak, m, r);
+  if (r) { meet('recept_bekeken'); return toonRecept(vak, m, r); }
   const boven = MOMENTEN.find((x) => x.id === m.onder);
   vak.replaceChildren(boven ? link(`Terug naar ${boven.naam.toLowerCase()}`, `#recepten/${boven.id}`, 'text-btn') : link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
   if (leeg) return vak.append(el('p', 'pitch', 'Je hebt nog niets gekozen om rekening mee te houden.'), link('Kies je allergieën', '#instellingen', 'text-btn'));

@@ -13,7 +13,8 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 - **Gerecht:** typ wat je in een restaurant wilt bestellen. De app doet een aanname over de ingrediënten en geeft een vraag voor de bediening.
 - **Kaart voor de keuken:** je allergenen in 31 talen, om aan de bediening te laten zien. Werkt ook zonder internet. Vertaald met AI en niet nagekeken door moedertaalsprekers.
 - **Instellingen:** per allergeen nee, niet zeker of ja, plus sporen en eigen woorden. Ze staan alleen op je eigen telefoon; met een code zet je ze over naar een andere.
-- **Gegevens:** [Open Food Facts](https://world.openfoodfacts.org) (ODbL), ingevuld door vrijwilligers. Alleen het productnummer wordt verstuurd.
+- **Gegevens:** [Open Food Facts](https://world.openfoodfacts.org) (ODbL), ingevuld door vrijwilligers. Naar die database gaat alleen het productnummer.
+- **Metingen:** alleen na akkoord, met Google Analytics (`G-5G71NJF93Y`, via `GTM-TDCP7X9Q`). De app telt `product_gecontroleerd`, `etiket_gecontroleerd`, `gerecht_bekeken`, `recept_bekeken` en `keukenkaart_geopend`. Allergieën, producten, gerechten, recepten en uitslagen gaan nooit mee; `tests/meten.test.js` bewaakt dat. Laat "Verbeterde meting" in GA4 uit: die stuurt aangeklikte links mee, en in de vertaallink van de kaart staan de allergenen. Het script staat in [markonings.github.io](https://github.com/markonings/markonings.github.io) (`meten.js`).
 - **Geheimen:** geen. Er is geen sleutel of account nodig.
 
 ## Draaien

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: https://images.openfoodfacts.org https://www.themealdb.com; connect-src 'self' https://world.openfoodfacts.org https://www.themealdb.com https://www.lekkeremaaltijd.nl; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com; style-src 'self'; font-src 'self'; img-src 'self' data: https://images.openfoodfacts.org https://www.themealdb.com https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://world.openfoodfacts.org https://www.themealdb.com https://www.lekkeremaaltijd.nl; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex">
   <title>Allergenenscanner</title>
@@ -131,7 +131,7 @@
   <div class="next"><p id="nextError" class="error" role="alert" hidden>Kies eerst minstens één allergeen of vul zelf een ingrediënt in.</p><button type="button" id="next" class="primary">Verder</button></div>
 </main>
 
-<footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Recepten: <a href="https://www.lekkeremaaltijd.nl" target="_blank" rel="noopener">Lekkere Maaltijd</a> en <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
+<footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br><button type="button" id="cookieWijzig" class="foot-btn">Cookiekeuze wijzigen</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Recepten: <a href="https://www.lekkeremaaltijd.nl" target="_blank" rel="noopener">Lekkere Maaltijd</a> en <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#home" id="tabHome"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -157,6 +157,7 @@
   <p>Dit is een privéproject zonder commercieel doel, niet gecontroleerd door een arts of diëtist. Je gebruikt het op eigen risico. De maker is niet aansprakelijk voor schade door het gebruik ervan, voor zover de wet dat toelaat.</p>
   <h3>Privacy</h3>
   <p>Je keuzes en camerabeelden blijven op je telefoon. Bij het opzoeken van een product gaat het productnummer naar Open Food Facts; die ziet daarbij ook je IP-adres. Kies je voor zoeken met Google, dan gaat je zoekopdracht naar Google. Laat je de kaart voor de keuken door Google vertalen, dan gaan de gekozen allergenen naar Google. Wat je bij Open Food Facts toevoegt, is openbaar. Recepten en foto's komen van Lekkere Maaltijd of TheMealDB. Veertig recepten in de app zijn door AI geschreven en niet nagekookt; dat staat erbij. De receptensites zien je IP-adres, maar niet je allergieën.</p>
+  <p>Klik je op Akkoord bij de cookievraag, dan meet Google Analytics dat je de app gebruikt en welke onderdelen. Je allergieën, producten, gerechten, recepten en uitslagen gaan niet mee. <a href="/cookies.html">Lees meer over cookies</a></p>
   <button type="button" id="noticeOk" class="primary">Ik begrijp het</button>
 </dialog>
 <dialog id="card" aria-label="Kaart voor de keuken">
@@ -173,6 +174,7 @@
     <a id="cardOther" target="_blank" rel="noopener">Andere taal, via Google Translate</a>
   </div>
 </dialog>
+<script src="/meten.js" data-gtm="GTM-TDCP7X9Q" data-ga="G-5G71NJF93Y" data-app="allergenen" data-direct data-vraag="Mag ik met Google Analytics meten hoe deze app wordt gebruikt? Daarvoor worden cookies geplaatst. Je allergieën, producten en uitslagen stuur ik niet mee."></script>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

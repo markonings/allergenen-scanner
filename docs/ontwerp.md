@@ -47,6 +47,9 @@ Tabblad voor de horeca. De app herkent een ingetypt gerecht in een ingebouwde li
 ## Zonder internet
 De hele app staat op de telefoon. Productgegevens worden bewust niet bewaard: een oud recept zou dan actueel lijken. Een nieuwe versie wordt alleen compleet geïnstalleerd en gaat pas aan als er geen resultaat of camera open is.
 
+## Metingen
+Wie deze app gebruikt, zegt daarmee mogelijk iets over zijn gezondheid. Daarom telt de app alleen dát een onderdeel is gebruikt, na akkoord en zonder verdere gegevens. De CSP laat geen andere diensten toe dan Google Tag Manager en Google Analytics, dus een marketingpixel werkt hier niet. Plaats in de GTM-container geen eigen scripts: die kunnen bij de opgeslagen allergieën.
+
 ## Waarschuwing
 De app is voor eigen gebruik, maar staat openbaar. Een nieuwe bezoeker moet daarom eerst de waarschuwing bevestigen en komt dan bij de instellingen uit. De belangrijkste reden is de beginstand: wie een andere allergie heeft en niets instelt, krijgt anders ten onrechte "Niets gevonden".
 

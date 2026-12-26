@@ -1,14 +1,14 @@
 // Gemaakt door scripts/sw.mjs. Niet met de hand aanpassen.
-const CACHE = 'allergenen-6ff5cc42044f';
+const CACHE = 'allergenen-8c99690d9b50';
 const BESTANDEN = {
-  "index.html": "7587f68b9f3a95bae66158d0afbe66f4d3b0b9b34368d4eeb713c15214640ef6",
+  "index.html": "6bab2cd01d294f7540bb6d7290cef5098722a58b8ceb0a77d18f33d205a0fd37",
   "style.css": "b378396fec71eb52b627d5c9eec9aab2b328ea62dc5d11148c8e29cd1e580879",
   "manifest.webmanifest": "7fe9025938d86fbe5cd96b50005434d6acbcc88060ba1540b8b427793ba660f3",
   "icon.svg": "162a963aa251bc3287e3e732a825481c7cca29763024473dbf0fc3830545af53",
   "icon-512.png": "a469e374d1837d2654f9ca2a6375f3d42371fb0b803c8ed44985ecdde619ad6d",
   "apple-touch-icon.png": "c6d912a09cd75f7539b9bea14788e138a043d4def6aef442bbd635ba4715bd96",
   "src/api.js": "a74e961116929268a34f3f41ee92062533fecc61b7c3725a54ab30b3bd1611f1",
-  "src/app.js": "3a30e0bda2f2e4cfd911b05dbf3db56e7b6699991f838482a4a91adb88ef5ea6",
+  "src/app.js": "f2a7fd58bdb11d5d010aa399270d95fd9f083b1911a9941fd6a40d9f8d96eb7f",
   "src/card.js": "6b2c08792b565c648f9b4271031890ee821871727d1b16a7de3ce208d3a6baae",
   "src/cards.js": "3dc4ee8409e3300103f603a4841a38f0a3ed6888dc8362ab530ac8646538f199",
   "src/check.js": "cf22cadfdbf75dcbb1e831c7d5836422de476aedde247becceb0347ddb0cb11d",
