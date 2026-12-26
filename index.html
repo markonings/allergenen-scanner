@@ -20,7 +20,18 @@
 <body>
 <header class="brand"><span class="bars" id="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>Allergenenscanner</h1></header>
 
-<main id="scan" class="view">
+<main id="home" class="view" hidden>
+  <h2 class="h2 ask-h" id="homeTitle" tabindex="-1">Wat wil je doen?</h2>
+  <a class="big big-1" href="#scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg><b>Scan een artikel</b><span>Zie of er iets in zit dat niet mag.</span></a>
+  <a class="big big-2" href="#recepten"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg><b>Zoek passende recepten</b><span>Van ontbijt tot toetje, op basis van je keuzes.</span></a>
+  <section class="checks" aria-labelledby="homeChecksTitle">
+    <h3 id="homeChecksTitle" class="lbl">Dit mag niet</h3>
+    <ul id="homeChecks" class="tags"></ul>
+    <a class="text-btn" href="#instellingen">Aanpassen</a>
+  </section>
+</main>
+
+<main id="scan" class="view" hidden>
   <div id="start">
     <h2 class="hero" aria-label="Wat zit erin"><span class="hero-s" aria-hidden="true">Wat zit</span><span class="hero-l" aria-hidden="true"><i>e</i><i>r</i><i>i</i><i>n</i></span></h2>
     <p class="pitch">Scan de streepjescode en zie of er iets in zit dat niet mag.</p>
@@ -33,7 +44,7 @@
 
   <div id="result" tabindex="-1" aria-live="polite" hidden></div>
 
-  <p id="offline" class="banner" role="status" hidden>Geen internet. Producten opzoeken kan nu niet. Het etiket controleren en <a href="#gerecht">Gerecht</a> werken wel.</p>
+  <p id="offline" class="banner" role="status" hidden>Geen internet. Producten opzoeken kan nu niet. Het etiket controleren, <a href="#recepten">recepten</a> en <a href="#gerecht">uit eten</a> werken wel.</p>
 
   <button type="button" id="scanBtn" class="primary">Scan streepjescode</button>
 
@@ -61,6 +72,8 @@
   </section>
 </main>
 
+<main id="recepten" class="view" hidden><div id="recipeView" tabindex="-1"></div></main>
+
 <main id="gerecht" class="view" hidden>
   <div id="dishIntro">
     <h2 class="hero" aria-label="Wat eet je"><span class="hero-s" aria-hidden="true">Wat</span><span class="hero-l" aria-hidden="true"><i>e</i><i>e</i><i>t</i></span><span class="hero-s hero-r" aria-hidden="true">je?</span></h2>
@@ -78,6 +91,7 @@
 <main id="instellingen" class="view" hidden>
   <h2 class="h2" id="setTitle" tabindex="-1">Wat mag niet?</h2>
   <p class="help">"Niet zeker" wordt net zo streng gecontroleerd als "Ja", maar je ziet erbij dat het nog niet vaststaat.</p>
+  <p class="help">Zet de schuif op intolerantie als het geen allergie is. Sporen worden dan nooit rood. Wat er echt in zit, blijft net zo streng.</p>
   <p id="saveError" class="error" role="alert" hidden>Je browser bewaart de instellingen niet. Ze gelden alleen tot je de app sluit.</p>
   <div id="groups"></div>
   <section class="group">
@@ -107,14 +121,17 @@
     </div>
   </section>
   <button type="button" id="reset" class="secondary">Terug naar de beginstand</button>
+  <div class="next"><p id="nextError" class="error" role="alert" hidden>Kies eerst minstens één allergeen of vul zelf een ingrediënt in.</p><button type="button" id="next" class="primary">Verder</button></div>
 </main>
 
 <footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</footer>
 
 <nav class="tabs" aria-label="Onderdelen">
+  <a href="#home" id="tabHome"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
   <a href="#scan" id="tabScan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg>Scannen</a>
-  <a href="#gerecht" id="tabDish"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6 3 3 3 6-1 5-3 5z"/></svg>Gerecht</a>
-  <a href="#instellingen" id="tabSet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Instellingen</a>
+  <a href="#recepten" id="tabRec"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Recepten</a>
+  <a href="#gerecht" id="tabDish"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6 3 3 3 6-1 5-3 5z"/></svg>Uit eten</a>
+  <a href="#instellingen" id="tabSet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Allergieën</a>
 </nav>
 <dialog id="notice" aria-labelledby="noticeTitle">
   <h2 id="noticeTitle" class="h2">Lees dit eerst</h2>

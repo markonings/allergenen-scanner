@@ -1,10 +1,12 @@
 import { ALLERGENEN, GROEPEN } from './rules.js';
 import { beoordeel, vanEtiket, vindplaatsen } from './check.js';
-import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, leesTaal, bewaarTaal, naarCode, vanCode } from './settings.js';
+import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, leesTaal, bewaarTaal, isKlaar, zetKlaar, naarCode, vanCode } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink, toevoegLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
 import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
+import { zoekRecepten } from './recipe.js';
+import { MOMENTEN } from './recipes.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,9 +24,11 @@ const ICOON = { rood: '✕', letop: '!', onbekend: '?', niets: 'i' };
 function fout(tekst) { $('error').textContent = tekst || ''; $('error').hidden = !tekst; }
 
 function toonChecks() {
-  const { ja, onzeker } = samenvatting(inst), ul = $('checks');
-  ul.replaceChildren(...ja.map((n) => el('li', '', n)), ...onzeker.map((n) => el('li', 'maybe', `${n}?`)));
-  if (!ja.length && !onzeker.length) ul.append(el('li', 'none', 'Niets gekozen. Stel eerst in wat niet mag.'));
+  const { ja, onzeker } = samenvatting(inst);
+  for (const ul of [$('checks'), $('homeChecks')]) {
+    ul.replaceChildren(...ja.map((n) => el('li', '', n)), ...onzeker.map((n) => el('li', 'maybe', `${n}?`)));
+    if (!ja.length && !onzeker.length) ul.append(el('li', 'none', 'Niets gekozen. Stel eerst in wat niet mag.'));
+  }
 }
 
 /** Alinea met de gevonden woorden gemarkeerd. */
@@ -59,6 +63,7 @@ function trefferRegel(t) {
   }[t.bron];
   li.append(el('b', '', t.naam), el('span', '', waar));
   if (t.onzeker) li.append(el('span', '', 'Nog niet zeker of dit een probleem is'));
+  if (t.intolerantie) li.append(el('span', '', 'Intolerantie'));
   return li;
 }
 
@@ -264,12 +269,13 @@ function toonKaart() {
     ul.append(...items.map((x) => {
       const li = el('li'); li.append(el('b', '', x.naam));
       if (vreemd && x.nl !== x.naam) { const s = el('small', '', x.nl); s.lang = 'nl'; s.dir = 'ltr'; li.append(s); }
+      if (x.soort) li.append(el('span', 'card-kind', x.soort));
       if (x.ook) li.append(el('span', '', x.ook));
       return li;
     }));
     return ul;
   };
-  if (k.leeg) vak.replaceChildren(el('p', 'card-intro', 'Er staat niets op de kaart. Kies eerst bij Instellingen wat niet mag.'));
+  if (k.leeg) vak.replaceChildren(el('p', 'card-intro', 'Er staat niets op de kaart. Kies eerst bij Allergieën wat niet mag.'));
   else {
     vak.replaceChildren(el('h2', '', k.kop));
     if (k.ja.length) vak.append(el('p', 'card-intro', k.intro), lijst(k.ja, 'card-no'));
@@ -302,20 +308,32 @@ function toonAantallen() {
 }
 function gewijzigd() { $('saveError').hidden = bewaar(inst); toonChecks(); toonAantallen(); toonResultaat(); toonGerecht(); }
 
+/** Schuif tussen allergie en intolerantie. Alleen zichtbaar als het allergeen is gekozen. */
+function maakSchuif(a) {
+  const lab = el('label', 'slide'), i = el('input'), baan = el('i');
+  i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.setAttribute('aria-label', `${a.naam}: intolerantie in plaats van allergie`);
+  i.checked = inst.soort[a.id] === 'intolerantie';
+  i.addEventListener('change', () => { if (i.checked) inst.soort[a.id] = 'intolerantie'; else delete inst.soort[a.id]; gewijzigd(); });
+  baan.setAttribute('aria-hidden', 'true');
+  lab.append(i, el('span', '', 'Allergie'), baan, el('span', '', 'Intolerantie'));
+  lab.hidden = inst.keuzes[a.id] === 'nee';
+  return lab;
+}
+
 function bouwInstellingen() {
   $('groups').replaceChildren(...GROEPEN.map((g) => {
     const s = el('details', 'group'), kop = el('summary'), tel = el('span', 'count');
     kop.append(el('h3', 'lbl', g.naam), tel); s.append(kop); s.dataset.groep = g.id;
     if (g.uitleg) s.append(el('p', 'help', g.uitleg));
     for (const a of ALLERGENEN.filter((x) => x.groep === g.id)) {
-      const f = el('fieldset', 'row'), l = el('legend', '', a.naam), seg = el('div', 'seg');
+      const f = el('fieldset', 'row'), l = el('legend', '', a.naam), seg = el('div', 'seg'), schuif = maakSchuif(a);
       f.append(l); if (a.uitleg) f.append(el('p', 'note', a.uitleg));
       for (const [w, n] of [['nee', 'Nee'], ['onzeker', 'Niet zeker'], ['ja', 'Ja']]) {
         const lab = el('label'), i = el('input'); i.type = 'radio'; i.name = `a-${a.id}`; i.value = w; i.checked = inst.keuzes[a.id] === w;
-        i.addEventListener('change', () => { inst.keuzes[a.id] = w; gewijzigd(); });
+        i.addEventListener('change', () => { inst.keuzes[a.id] = w; schuif.hidden = w === 'nee'; gewijzigd(); });
         lab.append(i, el('span', '', n)); seg.append(lab);
       }
-      f.append(seg); s.append(f);
+      f.append(seg, schuif); s.append(f);
     }
     s.open = telGroep(g.id) > 0;
     return s;
@@ -331,9 +349,9 @@ const codeMelding = (t, goed) => { $('codeMsg').textContent = t; $('codeMsg').cl
 $('shareCode').addEventListener('click', async () => {
   const code = naarCode(inst);
   try {
-    if (navigator.share) { await navigator.share({ text: code }); return codeMelding('Plak de code op de andere telefoon bij Instellingen.', true); }
+    if (navigator.share) { await navigator.share({ text: code }); return codeMelding('Plak de code op de andere telefoon bij Allergieën.', true); }
   } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(code); codeMelding('Code gekopieerd. Plak hem op de andere telefoon bij Instellingen.', true); }
+  try { await navigator.clipboard.writeText(code); codeMelding('Code gekopieerd. Plak hem op de andere telefoon bij Allergieën.', true); }
   catch { $('codeIn').value = code; $('codeIn').select(); codeMelding('Kopiëren lukt niet vanzelf. Kopieer de code hierboven.', true); }
 });
 $('useCode').addEventListener('click', () => {
@@ -349,16 +367,72 @@ $('reset').addEventListener('click', () => {
   inst = structuredClone(STANDAARD); bouwInstellingen(); gewijzigd();
 });
 
-/* ── Tabbladen ── */
+/* ── Recepten: #recepten, #recepten/lunch, #recepten/lunch/tomatensoep ── */
+function toonRecepten(eerste) {
+  const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
+  const link = (tekst, href, cls) => { const a = el('a', cls, tekst); a.href = href; return a; };
+  const { ja, onzeker } = samenvatting(inst), eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length, niet = `${eerst.join(', ')}${over ? ` en ${over} ${over === 1 ? 'andere keuze' : 'andere keuzes'}` : ''}`;
+  if (!m) {
+    const tegels = el('div', 'meals');
+    tegels.append(...MOMENTEN.map((x) => link(x.naam, `#recepten/${x.id}`, '')));
+    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels);
+  } else {
+    const { leeg, past, afgevallen } = zoekRecepten(inst, m.id), r = past.find((x) => x.id === id);
+    if (r) toonRecept(vak, m, r, link);
+    else {
+      const ul = el('ul', 'dishes');
+      ul.append(...past.map((x) => {
+        const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), n = x.ingredienten.filter((i) => i.check.length).length;
+        a.append(el('b', '', x.naam), el('span', '', `${x.minuten} minuten${n ? `, ${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : ''}`));
+        li.append(a); return li;
+      }));
+      vak.replaceChildren(link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
+      if (leeg) vak.append(el('p', 'pitch', 'Je hebt nog niets gekozen om rekening mee te houden.'), link('Kies je allergieën', '#instellingen', 'text-btn'));
+      else vak.append(el('p', 'pitch', past.length ? `Recepten zonder ${niet}. Lees altijd de etiketten na.` : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.'), ul);
+      if (!leeg && afgevallen) vak.append(el('p', 'dropped', `${afgevallen} ${afgevallen === 1 ? 'recept past' : 'recepten passen'} niet bij je keuzes.`));
+    }
+  }
+  if (!eerste) vak.focus({ preventScroll: true });
+}
+
+function toonRecept(vak, m, r, link) {
+  const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length);
+  ingr.append(...r.ingredienten.map((i) => { const li = el('li'); li.append(el('b', '', i.hoeveel.replace('.', ',')), el('span', '', i.naam)); return li; }));
+  stap.append(...r.stappen.map((t) => el('li', '', t)));
+  kaartje.append(el('h2', '', r.naam), el('p', 'note', `${r.minuten} minuten, ${r.voor}`), el('h3', 'gap', 'Ingrediënten'), ingr);
+  if (lezen.length) {
+    const ul = el('ul', 'read');
+    ul.append(...lezen.map((i) => { const li = el('li'); li.append(el('b', '', i.naam), el('span', '', `Kan bevatten: ${i.check.join(', ')}`)); return li; }));
+    const vak2 = el('section', 'labels');
+    vak2.append(el('h3', '', 'Lees deze etiketten na'), ul, link('Scan een ingrediënt', '#scan', 'text-btn')); kaartje.append(vak2);
+  }
+  kaartje.append(el('h3', 'gap', 'Zo maak je het'), stap, el('p', 'note end', 'Dit recept is gemaakt met AI. Het is niet nagekookt en niet bekeken door een diëtist. Lees altijd elk etiket: ook een gewoon ingrediënt kan sporen bevatten.'));
+  vak.replaceChildren(link(`Terug naar ${m.naam.toLowerCase()}`, `#recepten/${m.id}`, 'text-btn'), kaartje);
+}
+
+/* ── Stap 1 en tabbladen ── */
+let klaar = isKlaar();
+$('next').addEventListener('click', () => {
+  const { ja, onzeker } = samenvatting(inst);
+  $('nextError').hidden = ja.length + onzeker.length > 0;
+  if (!$('nextError').hidden) return;
+  klaar = true; zetKlaar(); location.hash = '#home';
+});
+
 function toonTab(eerste) {
-  const tab = ['#instellingen', '#gerecht'].includes(location.hash) ? location.hash.slice(1) : 'scan', set = tab === 'instellingen';
-  for (const id of ['scan', 'gerecht', 'instellingen']) $(id).hidden = id !== tab;
-  document.body.classList.toggle('settings', set);
-  for (const [t, aan] of [['tabScan', tab === 'scan'], ['tabDish', tab === 'gerecht'], ['tabSet', set]]) aan ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
+  // Eerst je allergieën, dan pas de rest.
+  if (!klaar && location.hash !== '#instellingen') return location.replace('#instellingen');
+  const deel = location.hash.slice(1).split('/')[0], tab = ['scan', 'recepten', 'gerecht', 'instellingen'].includes(deel) ? deel : 'home', set = tab === 'instellingen';
+  for (const id of ['home', 'scan', 'recepten', 'gerecht', 'instellingen']) $(id).hidden = id !== tab;
+  document.body.classList.toggle('settings', set); document.body.classList.toggle('first', !klaar);
+  $('next').textContent = klaar ? 'Klaar' : 'Verder'; $('nextError').hidden = true;
+  for (const [t, bij] of [['tabHome', 'home'], ['tabScan', 'scan'], ['tabRec', 'recepten'], ['tabDish', 'gerecht'], ['tabSet', 'instellingen']]) tab === bij ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
   if (tab !== 'scan' && scannen) sluitCamera();
   if (tab === 'scan' && !laatste && !scannen && !bezig) $('start').hidden = false;
+  if (tab === 'recepten') toonRecepten(eerste);
   scrollTo({ top: 0 });
   if (set && !eerste) $('setTitle').focus({ preventScroll: true });
+  if (tab === 'home' && !eerste) $('homeTitle').focus({ preventScroll: true });
 }
 addEventListener('hashchange', () => toonTab());
 
@@ -381,4 +455,4 @@ addEventListener('online', toonNet); addEventListener('offline', toonNet);
 
 bouwInstellingen(); toonChecks(); toonTab(true); toonNet(); if (!bevestigd) openWaarschuwing();
 // Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
-startOffline(() => !$('notice').open && !$('card').open && !laatste && !gerecht && !scannen && !bezig && location.hash !== '#instellingen' && !$('code').value && !$('dish').value && !$('labelText').value);
+startOffline(() => !$('notice').open && !$('card').open && !laatste && !gerecht && !scannen && !bezig && !/^#(instellingen|recepten\/)/.test(location.hash) && !$('code').value && !$('dish').value && !$('labelText').value);

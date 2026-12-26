@@ -691,3 +691,11 @@ hi|Hindi|हिन्दी
 बैंगन|चुकंदर|शतावरी|मशरूम
 गाय का मांस, बछड़े का मांस|सूअर का मांस|मुर्गा, पोल्ट्री|मेमना, भेड़, बकरी का मांस|जंगली जानवर, खरगोश, घोड़े का मांस|जिलेटिन|सल्फाइट
 `;
+
+/** "Voedselintolerantie" per taal: titel als er alleen intoleranties zijn, anders label bij het ingrediënt. */
+export const INTOLERANTIE = {
+  nl: 'Voedselintolerantie', en: 'Food intolerance', de: 'Lebensmittelunverträglichkeit', fr: 'Intolérance alimentaire', es: 'Intolerancia alimentaria', it: 'Intolleranza alimentare', pt: 'Intolerância alimentar',
+  da: 'Fødevareintolerance', sv: 'Matintolerans', no: 'Matintoleranse', fi: 'Ruoka-intoleranssi', pl: 'Nietolerancja pokarmowa', cs: 'Potravinová intolerance', sk: 'Potravinová intolerancia', hu: 'Ételintolerancia', ro: 'Intoleranță alimentară',
+  bg: 'Хранителна непоносимост', hr: 'Intolerancija na hranu', sl: 'Intoleranca na hrano', el: 'Τροφική δυσανεξία', tr: 'Gıda intoleransı', uk: 'Харчова непереносимість', ru: 'Пищевая непереносимость', ar: 'عدم تحمل الطعام',
+  zh: '食物不耐受', ja: '食物不耐症', ko: '음식 불내증', th: 'ภาวะไม่ทนต่ออาหาร', vi: 'Không dung nạp thực phẩm', id: 'Intoleransi makanan', hi: 'खाद्य असहिष्णुता',
+};

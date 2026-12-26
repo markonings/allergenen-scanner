@@ -76,7 +76,7 @@ export const ALLERGENEN = [
   { id: 'pistache', groep: 'noten', naam: 'Pistache', voorbeelden: ['pistachenoten'], rx: ['pista[ck]\\w*', 'pistazie\\w*'] },
   { id: 'macadamia', groep: 'noten', naam: 'Macadamia', voorbeelden: ['macadamianoten'], rx: ['macadamia\\w*'] },
   { id: 'kokos', groep: 'noten', naam: 'Kokos', voorbeelden: ['kokosmelk'], rx: ['\\w*kokos\\w*', 'coconut\\w*', '\\bcoco\\b', '\\bcocco\\b'] },
-  { id: 'pijnboompit', groep: 'noten', naam: 'Pijnboompit', voorbeelden: ['pijnboompitten'], rx: ['pijnboompit\\w*', 'pine\\s+nuts?', 'pinienkern\\w*', 'pignons?', 'pinones', 'pinoli'] },
+  { id: 'pijnboompit', groep: 'noten', naam: 'Pijnboompit', voorbeelden: ['pijnboompitten'], rx: ['pijnboompit\\w*', 'pine\\s+nuts?', 'pinienkern\\w*', '\\bpignons?', 'pinones', 'pinoli'] },
 
   { id: 'sesam', groep: 'zaden', naam: 'Sesam', tags: ['en:sesame-seeds'], voorbeelden: ['sesamzaad', 'tahin'], rx: ['\\w*sesam\\w*', 'tahin\\w*', 'ajonjoli'] },
   { id: 'mosterd', groep: 'zaden', naam: 'Mosterd', tags: ['en:mustard'], voorbeelden: ['mosterdzaad'], rx: ['\\w*mosterd\\w*', 'mustard\\w*', '\\bsenf\\w*', 'moutarde', 'mostaza', '\\bsenape\\b', 'mostarda'] },

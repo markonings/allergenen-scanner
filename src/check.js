@@ -70,7 +70,7 @@ export const eigenRegels = (eigen) => String(eigen || '').split(/[,;\n]/).map((w
   .map((w) => ({ id: `eigen:${w}`, naam: w, rx: new RegExp(`(?<!\\w)${normaal(w).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`, 'g') }));
 
 /** Beoordeelt een product van Open Food Facts. niveau: 'rood' | 'onbekend' | 'letop' | 'niets'. */
-export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen }) {
+export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen, soort = {} }) {
   const bronTekst = [product.ingredients_text, ...TALEN.map((t) => product[`ingredients_text_${t}`])].filter(Boolean);
   const tekst = normaal([...new Set(bronTekst)].join('\n'));
   const status = leesbaar(tekst, product);
@@ -81,7 +81,7 @@ export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen }) {
 
   const actief = [...REGELS.filter((r) => ['ja', 'onzeker'].includes(keuzes[r.id])), ...eigenRegels(eigen)];
   const treffers = [];
-  const meld = (r, niveau, bron, woord) => treffers.push({ id: r.id, naam: r.naam, uitleg: r.uitleg, niveau, bron, woord, onzeker: keuzes[r.id] === 'onzeker' });
+  const meld = (r, niveau, bron, woord) => treffers.push({ id: r.id, naam: r.naam, uitleg: r.uitleg, niveau, bron, woord, onzeker: keuzes[r.id] === 'onzeker', intolerantie: soort[r.id] === 'intolerantie' });
 
   for (const r of actief) {
     const vast = r.mild && keuzes[r.id] === 'onzeker' ? 'letop' : 'rood';
@@ -91,7 +91,7 @@ export function beoordeel(product, { keuzes, sporen: sporenNiveau, eigen }) {
     const opSporenlijst = heeft(product.traces_tags, r) || zoek(r, sporenlijst);
     if (inIngredient) meld(r, vast, 'ingredient', inIngredient);
     else if (opLijst && !(inSpoor && opSporenlijst)) meld(r, vast, 'allergenenlijst');
-    else if (inSpoor || opSporenlijst) meld(r, sporenNiveau === 'rood' && vast === 'rood' ? 'rood' : 'letop', 'sporen', inSpoor);
+    else if (inSpoor || opSporenlijst) meld(r, sporenNiveau === 'rood' && vast === 'rood' && soort[r.id] !== 'intolerantie' ? 'rood' : 'letop', 'sporen', inSpoor);
     else if (zoek(r, naam)) meld(r, 'letop', 'naam', zoek(r, naam));
   }
   const rood = new Set(treffers.filter((t) => t.niveau === 'rood').map((t) => t.id));

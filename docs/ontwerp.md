@@ -63,3 +63,10 @@ De app is voor eigen gebruik, maar staat openbaar. Een nieuwe bezoeker moet daar
 
 ## Product toevoegen
 Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. De app stuurt zelf niets: dat zou een wachtwoord in de app vragen. Winkelcodes krijgen geen link, want die horen niet bij één product.
+
+## Stap 1, startscherm en recepten
+- De app begint met de allergieën. Pas na "Verder" komen het startscherm en de tabs. Daarna opent de app op het startscherm.
+- Allergie of intolerantie: een schuif per gekozen allergeen, standaard allergie. Intolerantie maakt alleen sporen milder (nooit rood) en past de tekst op de keukenkaart aan. Een ingrediënt dat er echt in zit, blijft rood. "Melk" blijft ook lactosevrije melk afkeuren, want daar zit melkeiwit in.
+- De recepten zitten in de app. Een receptensite geeft geen betrouwbare gegevens over bijvoorbeeld erwt of lupine, en vraagt internet.
+- Per ingrediënt staat vast wat er altijd in zit en wat erin kan zitten. Het eerste laat een recept afvallen (of kiest een vervanger), het tweede komt op de lijst "Lees deze etiketten na". "Niet zeker" telt even streng als "ja".
+- De tests halen elke naam, titel en stap door de scanner. Zo valt een vergeten allergeen op.

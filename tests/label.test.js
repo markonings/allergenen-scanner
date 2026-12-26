@@ -28,7 +28,7 @@ test('markeren: het juiste stuk van de oorspronkelijke tekst', () => {
   assert.deepEqual(gemarkeerd('water, kiwi', { keuzes: {}, sporen: 'letop', eigen: 'kiwi' }), ['kiwi']);
 });
 test('instellingencode: heen en terug', () => {
-  const i = { keuzes: { ...STANDAARD.keuzes, ei: 'ja', melk: 'nee' }, sporen: 'rood', eigen: 'kiwi, crème|é' };
+  const i = { keuzes: { ...STANDAARD.keuzes, ei: 'ja', melk: 'nee' }, sporen: 'rood', eigen: 'kiwi, crème|é', soort: {} };
   assert.deepEqual(vanCode(naarCode(i)), i);
   assert.deepEqual(vanCode(`Hier: \n ${naarCode(STANDAARD)} \n`), STANDAARD);
 });
@@ -37,6 +37,6 @@ test('kapotte, afgekapte of onbekende code wordt geweigerd', () => {
   for (const x of ['', 'hallo', c.slice(0, -3), c.slice(0, 40), c.replace('soja', 'soia'), c.replace('melk,', '')]) assert.equal(vanCode(x), null, x);
 });
 test('elk allergeen komt mee in de code', () => {
-  const alles = { keuzes: Object.fromEntries(ALLERGENEN.map((a, n) => [a.id, n % 2 ? 'ja' : 'onzeker'])), sporen: 'letop', eigen: '' };
+  const alles = { keuzes: Object.fromEntries(ALLERGENEN.map((a, n) => [a.id, n % 2 ? 'ja' : 'onzeker'])), sporen: 'letop', eigen: '', soort: {} };
   assert.deepEqual(vanCode(naarCode(alles)), alles);
 });
