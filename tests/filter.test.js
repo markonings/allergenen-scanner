@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deelIn, soorten, filter, tel } from '../src/filter.js';
 import { keukens, gerechten } from '../src/keuken.js';
-import { kopieen, mistIets } from '../src/kwaliteit.js';
-import { zetMyCasa } from '../src/recepten.js';
+import { mistIets } from '../src/kwaliteit.js';
+import { zetMaaltijd } from '../src/recepten.js';
 
-const r = (title, ingredients, cat = 'hoofdgerecht', min = 0) => zetMyCasa({ id: 1, title, categories: [cat], ingredients, instructions: 'Meng.', prep_time_minutes: min });
+const r = (titel, ingr, momenten = ['diner'], min = 0) => ({ ...zetMaaltijd({ id: 1, titel, ingredienten: ingr.split('\n').map((naam) => ({ naam })), stappen: [{ tekst: 'Meng.' }], tijden: { totaal_min: min } }), momenten: [].concat(momenten) });
 const waar = (...a) => deelIn(r(...a));
 test('sauzen, dips en marinades staan niet onder diner', () => {
   for (const t of ['Piri piri saus', 'BBQ-marinade Churrasco', 'Chimichurri uit Argentinië', 'Pesto alla Trapanese', 'Cranberrycompote', 'Alïolie', 'Sambal brandal', 'Muhammara-burratadip met ciabatta', 'Gremolata']) assert.deepEqual(waar(t, '1 ui\n2 el olijfolie'), ['saus'], t);
-  assert.deepEqual(waar('Iets', '1 ui', 'saus_dip'), ['saus']);
+  assert.deepEqual(waar('Iets', '1 ui', 'saus'), ['saus']);
 });
 test('gerechten met saus blijven diner', () => {
   for (const t of ['Kip in romige wittewijnsaus', 'Pasta gele pesto met rivierkreeftjes', 'Indische macaroni met sambalsaus', 'SAMBAL GORENG OEDANG (garnalen)', 'Tagliatelle met groene pesto', 'Pizza met kip en barbecuesaus']) assert.ok(waar(t, '1 ui\n200 g pasta').includes('diner'), t);
@@ -70,15 +70,12 @@ test('aantallen per keuze houden rekening met de andere filters', () => {
   assert.equal(tel(l, { soort: 'kip' }, 'keuken').oosters, 1);
   assert.equal(tel(l, { soort: 'kip', keuken: 'oosters' }, 'soort').vis, 1);
 });
-test('recepten met een gekopieerde lijst vallen af', () => {
-  const lijst = '1 courgette\n1 aubergine\n1 ui\n2 tenen knoflook\n2 el olijfolie';
-  const a = r('Spicy Hamburger', lijst), b = r('Garnalenwraps', lijst), c = r('Kip kerrie', '300 g kipfilet\n1 ui\n1 el kerrie\n1 appel\n2 el olijfolie');
-  assert.deepEqual([...kopieen([a, b, c])], [a, b]);
-  const d = r('Guacamole klassiek', lijst), e = r('Guacamole anders', lijst);
-  assert.equal(kopieen([d, e]).size, 0);
-});
 test('eten in de titel dat niet in de lijst staat: recept valt af', () => {
   assert.equal(mistIets(r('Pap van mungbonen', '200 g rundvlees\n1 ui')), true);
   assert.equal(mistIets(r('Garnalen spiesjes', '1 courgette')), true);
   assert.equal(mistIets(r('Kip met ui', '300 g kipfilet\n1 ui')), false);
+});
+test('soep, salade en belegd brood zijn ook lunch; brood is ook bakken', () => {
+  assert.ok(waar('Franse uiensoep', '1 ui').includes('lunch')); assert.ok(waar('Quinoa salade', '1 ui').includes('lunch'));
+  assert.ok(waar('Marokkaans brood (khobz)', '200 g bloem').includes('bakken')); assert.ok(waar('Harira', '1 ui').includes('soep')); assert.ok(!waar('Korean beef bowl', '1 ui').includes('ontbijt')); assert.ok(!waar('Rendang', '1 ui').includes('lunch'));
 });

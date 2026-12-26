@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VOEDSEL } from '../src/foods.js';
-import { zet, zetMyCasa, zetMaaltijd, momenten, laadRecepten } from '../src/recepten.js';
+import { zet, zetMaaltijd, momenten, laadRecepten } from '../src/recepten.js';
 import { ontleed, NL_WOORDEN } from '../src/eten.js';
 import { metrisch } from '../src/metriek.js';
 import { zoekRecepten, pas } from '../src/recipe.js';
@@ -112,7 +112,7 @@ test('zoeken scheidt wat zo past van wat vervanging nodig heeft', () => {
 });
 
 /* ── Nederlands ── */
-const casa = (ingredients, instructions = '1. Meng alles.\n2. Bak het.', title = "Oma's - Test") => zetMyCasa({ id: 9, title, categories: ['hoofdgerecht'], ingredients, instructions, image_url: '/api/storage/public-objects/x.jpg' });
+const casa = (ingr, stappen = 'Meng alles.\nBak het.', titel = 'Test') => zetMaaltijd({ id: 9, titel, rubriek: 'Curry', url: 'https://www.lekkeremaaltijd.nl/x/', ingredienten: ingr.split('\n').map((naam) => ({ naam })), stappen: stappen.split('\n').map((tekst) => ({ tekst })) });
 test('Nederlandse woordenlijst: bestaande allergenen, en niets wat de scanner wel ziet', () => {
   const ids = new Set(ALLERGENEN.map((a) => a.id));
   // Woorden die op een ander allergeen lijken, bewust nagekeken.
@@ -133,11 +133,10 @@ test('ontleden: langste woord wint, onbekende woorden vallen op', () => {
   assert.deepEqual(ontleed('1 zak flurpsaus').vreemd, ['flurpsaus']);
 });
 test('Nederlands recept: vorm, kopjes en adressen', () => {
-  const r = casa('Voor de saus:\n200 gram bloem\n1 ui [product:3]', "1. Snijd de ui.\n[product:12]\n2.\nStap 3. Bak.");
+  const r = casa('Voor de saus:\n200 gram bloem\n1 ui', 'Snijd de ui.\nBak.');
   assert.equal(r.naam, 'Test'); assert.deepEqual(r.momenten, ['diner']); assert.deepEqual(r.stappen, ['Snijd de ui.', 'Bak.']);
   assert.equal(r.ingredienten[0].kop, true); assert.deepEqual([r.ingredienten[1].hoeveel, r.ingredienten[1].naam], ['200 gram', 'bloem']);
-  assert.equal(r.foto, 'https://mycasa.nl/api/storage/public-objects/x.jpg'); assert.equal(r.bron.url, 'https://mycasa.nl/recepten/9');
-  assert.equal(zetMyCasa({ id: 1, title: 'x', image_url: 'https://evil.example/x.jpg' }).foto, '');
+  assert.equal(r.bron.url, 'https://www.lekkeremaaltijd.nl/x/');
   assert.equal(zetMaaltijd({ id: 1, titel: 'Nasi: snel', url: 'javascript:alert(1)' }).bron.url, 'https://www.lekkeremaaltijd.nl/');
 });
 test('Nederlands recept: filter en vervanging', () => {
@@ -154,13 +153,14 @@ test('Nederlands recept: filter en vervanging', () => {
 test('maten worden metrisch', () => {
   for (const [a, b] of [['1 1/2 cups', '360 ml'], ['½ cup', '120 ml'], ['8 oz', '220 g'], ['2 lbs', '900 g'], ['350°F', '175 °C'], ['180°C (350°F)', '180 °C'], ['2 1/2 inch', '6 cm'], ['1 to 2 cups', '240-480 ml'], ['200 g', '200 g'], ['2 el', '2 el']]) assert.equal(metrisch(a), b, a);
 });
-test('valt een Nederlandse bron weg, dan blijft de andere over', async () => {
-  const echt = globalThis.fetch;
+test('Nederlandse recepten: fout bij ophalen, daarna opnieuw proberen lukt, en MyCasa wordt niet meer gevraagd', async () => {
+  const echt = globalThis.fetch, gevraagd = [];
   try {
-    globalThis.fetch = async (u) => { if (String(u).includes('mycasa')) throw new TypeError('stuk'); return new Response(JSON.stringify({ recepten: [{ id: 3, titel: 'Nasi' }] })); };
+    globalThis.fetch = async () => { throw new TypeError('stuk'); };
+    await assert.rejects(laadRecepten('nl'));
+    globalThis.fetch = async (u) => { gevraagd.push(new URL(u).host); return new Response(JSON.stringify({ recepten: [{ id: 3, titel: 'Nasi', ingredienten: [{ naam: 'rijst' }] }] })); };
     assert.deepEqual((await laadRecepten('nl')).map((r) => r.id), ['lm-3']);
-    globalThis.fetch = async (u) => { u = new URL(u); if (!u.host.includes('mycasa')) return new Response(JSON.stringify({ recepten: [{ id: 3, titel: 'Nasi' }] })); const na = Number(u.searchParams.get('after') || 0), items = Array.from({ length: 430 }, (_, i) => ({ id: i + 1, title: 'x' })).filter((r) => r.id > na).slice(0, 50); return new Response(JSON.stringify({ items, next_cursor: items.length && items.at(-1).id < 430 ? items.at(-1).id : null })); };
-    assert.equal((await laadRecepten('nl')).length, 431);
+    assert.deepEqual(gevraagd, ['www.lekkeremaaltijd.nl']);
   } finally { globalThis.fetch = echt; }
 });
 

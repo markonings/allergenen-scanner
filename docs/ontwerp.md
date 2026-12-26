@@ -69,8 +69,8 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - Allergie of intolerantie: een schuif per gekozen allergeen, standaard allergie. Intolerantie maakt alleen sporen milder (nooit rood) en past de tekst op de keukenkaart aan. Een ingrediënt dat er echt in zit, blijft rood. "Melk" blijft ook lactosevrije melk afkeuren, want daar zit melkeiwit in.
 
 ## Recepten
-- Nederlands komt van Lekkere Maaltijd en MyCasa, Engels van TheMealDB. Alle drie hebben een open API zonder sleutel die vanuit de browser werkt.
-- Lekkere Maaltijd staat overnemen toe met bronvermelding en link. MyCasa noemt de API openbaar maar geeft geen licentie. Daarom staat er geen recepttekst in deze repo: de app haalt alles live op en linkt naar het origineel. Voor een app in een appstore vraagt TheMealDB een betaalde sleutel.
+- Nederlands komt van Lekkere Maaltijd, Engels van TheMealDB. Beide hebben een open API zonder sleutel die vanuit de browser werkt.
+- Lekkere Maaltijd staat overnemen toe met bronvermelding en link. Er staat geen recepttekst in deze repo: de app haalt alles live op en linkt naar het origineel. Voor een app in een appstore vraagt TheMealDB een betaalde sleutel.
 - Albert Heijn en Jumbo hebben geen openbare recepten-API en weren geautomatiseerd verkeer.
 - Er wordt niet automatisch vertaald: een verkeerd vertaald ingrediënt is bij een allergie een risico. Per taal is er een bron in die taal.
 - Geen bron geeft allergenen per ingrediënt. `src/foods.js` (Engels) en `src/eten.js` (Nederlands) koppelen elk ingrediënt aan wat er altijd in zit en wat erin kan zitten. Staat er een woord in een regel dat de app niet kent, dan valt het recept af.
@@ -90,6 +90,6 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - De filters staan los van de allergiecontrole. Ze maken de lijst alleen korter.
 
 ## Onbetrouwbare recepten
-- Bij MyCasa staat onder veel titels dezelfde ingevulde tekst. `src/kwaliteit.js` houdt recepten tegen die hun ingrediënten of bereiding delen met recepten met een andere titel.
-- Bij alle bronnen valt een recept af als de titel eten noemt dat niet in de ingrediënten staat.
-- Een verzonnen lijst die maar één keer voorkomt en bij de titel past, herkent de app niet.
+- MyCasa is als bron weggehaald. Onder veel titels stond dezelfde ingevulde tekst ("Spicy Hamburger" had de ingrediënten van een groenteschotel). Kopieën zijn te vinden, een verzonnen lijst die één keer voorkomt niet.
+- Een recept valt af als de titel eten noemt dat niet in de ingrediënten staat (`src/kwaliteit.js`).
+- Lekkere Maaltijd kent geen lunch of bakken. `deelIn` leidt dat af uit de titel. Maaltijden zonder recepten staan niet op het keuzescherm.

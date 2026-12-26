@@ -368,7 +368,7 @@ $('reset').addEventListener('click', () => {
   inst = structuredClone(STANDAARD); bouwInstellingen(); gewijzigd();
 });
 
-/* ── Recepten: #recepten, #recepten/lunch, #recepten/lunch/mc-679 ── */
+/* ── Recepten: #recepten, #recepten/lunch, #recepten/lunch/lm-679 ── */
 const PER_KEER = 30;
 let receptTaal = leesReceptTaal(), recepten = null, getoond = PER_KEER, vorigMoment = '', ruilLijst = false, gevonden = {};
 $('recipeLang').append(...RECEPTTALEN.map((t) => { const o = el('option', '', t.naam); o.value = t.code; return o; }));
@@ -386,9 +386,11 @@ function toonRecepten(eerste) {
   const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal) recepten = r; });
   if (!m) {
     klaarMetLaden.catch(() => {});
-    const tegels = el('div', 'meals');
-    tegels.append(...MOMENTEN.filter((x) => !x.onder).map((x) => link(x.naam, `#recepten/${x.id}`, '')));
-    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd en MyCasa.' : 'Recepten van TheMealDB, in het Engels.'));
+    const tegels = el('div', 'meals'), hier = location.hash;
+    // Zodra de recepten er zijn, laten we maaltijden zonder recepten weg.
+    if (!recepten) klaarMetLaden.then(() => { if (location.hash === hier && !$('recepten')?.hidden) toonRecepten(true); }, () => {});
+    tegels.append(...MOMENTEN.filter((x) => !x.onder && (!recepten || recepten.some((r) => r.momenten.includes(x.id)))).map((x) => link(x.naam, `#recepten/${x.id}`, '')));
+    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd.' : 'Recepten van TheMealDB, in het Engels.'));
   } else if (!recepten) {
     const hier = location.hash, stand = el('p', 'pitch', 'Recepten ophalen. De eerste keer duurt dat even.');
     stand.setAttribute('role', 'status');

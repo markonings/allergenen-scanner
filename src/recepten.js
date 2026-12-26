@@ -1,10 +1,10 @@
 /* Haalt recepten op en bewaart ze een week op de telefoon, zodat ze ook zonder internet werken.
-   Nederlands: Lekkere Maaltijd en MyCasa. Engels: TheMealDB. */
+   Nederlands: Lekkere Maaltijd. Engels: TheMealDB. */
 import { VOEDSEL } from './foods.js';
 import { ontleed } from './eten.js';
 import { metrisch } from './metriek.js';
 import { deelIn } from './filter.js';
-import { kopieen, mistIets } from './kwaliteit.js';
+import { mistIets } from './kwaliteit.js';
 
 const LETTERS = [...'abcdefghijklmnopqrstuvwyz'];
 const KAST = 'recepten-3', WEEK = 7 * 864e5;
@@ -60,24 +60,10 @@ function regel(tekst, hoeveel = '') {
 const inTitel = (naam, uit) => {
   const n = naam.toLowerCase();
   if (/\b\w*(?:soep|salade|bouillon|gazpacho)\b/.test(n)) uit.add('soep');
-  if (/ontbijt|pannenkoek|havermout|granola|smoothie|omelet|roerei|wentelteef|\bbowl/.test(n) && !/poke/.test(n)) uit.add('ontbijt');
+  if (/ontbijt|pannenkoek|havermout|granola|smoothie|omelet|roerei|wentelteef|acai/.test(n)) uit.add('ontbijt');
   if (/\b\w*(?:broodje|sandwich|tosti|wrap|toast|quiche|bagel)\b/.test(n)) uit.add('lunch');
   return uit;
 };
-const RUBRIEK = { ontbijt: 'ontbijt', lunch: 'lunch', hoofdgerecht: 'diner', bbq: 'diner', bijgerecht: 'bijgerecht', saus_dip: 'saus', kruidenmengsel: 'saus', diversen: 'bijgerecht', salade: 'soep', soep: 'soep', voorgerecht: 'tussendoor', snack: 'tussendoor', borrelhapjes: 'tussendoor', tussendoortje: 'tussendoor', dranken: 'drinken', warme_dranken: 'drinken', koude_dranken: 'drinken', dessert: 'toetje', nagerecht: 'toetje', gebak: 'bakken', koek: 'bakken', brood_en_deegwaren: 'bakken' };
-
-/** Een recept van mycasa.nl (Oma's wereld recepten). */
-export function zetMyCasa(r) {
-  const naam = schoon(r.title || '').replace(/^Oma'?s\s*-\s*/i, '');
-  return {
-    id: `mc-${r.id}`, taal: 'nl', naam, land: r.country || '', momenten: [...inTitel(naam, new Set((r.categories || []).map((c) => RUBRIEK[c]).filter(Boolean)))],
-    ingredienten: (r.ingredients || '').split(/\r?\n/).map((t) => t.replace(/^\s*[-•▢]\s*/, '')).filter((t) => schoon(t)).map((t) => regel(t)),
-    stappen: metrisch(r.instructions || '').split(/\r?\n/).map((t) => schoon(t).replace(/^(?:stap\s*)?\d+[.)]\s*/i, '').replace(/^[-•]\s*/, '').trim()).filter((t) => t && !/^[\d.\s-]+$/.test(t)),
-    foto: /^\/api\/storage\/public-objects\/[\w./-]+$/.test(r.image_url || '') ? `https://mycasa.nl${r.image_url}` : '', minuten: r.prep_time_minutes || 0,
-    bron: { naam: 'MyCasa', url: `https://mycasa.nl/recepten/${encodeURIComponent(r.id)}` },
-  };
-}
-
 /** Een recept van lekkeremaaltijd.nl. */
 export function zetMaaltijd(r) {
   const naam = schoon(r.titel || '').replace(/:.*$/, ''), uit = inTitel(naam, new Set([r.rubriek === 'Bijgerechten' ? 'bijgerecht' : 'diner']));
@@ -99,44 +85,24 @@ async function haal(url) {
 /** Voert `taak` uit voor elk item in de rij, met een paar tegelijk. Een taak mag de rij aanvullen of leegmaken. */
 const tegelijk = (rij, aantal, taak) => Promise.all(Array.from({ length: aantal }, async () => { for (let x = rij.shift(); x !== undefined; x = rij.shift()) await taak(x); }));
 
-const VAK = 200;   // MyCasa geeft 50 recepten per keer; we lezen een paar stukken van 200 nummers naast elkaar
 const BRONNEN = {
   mealdb: {
     zet, haal: async () => { const uit = []; await tegelijk([...LETTERS], 5, async (l) => { const d = await haal(`https://www.themealdb.com/api/json/v1/1/search.php?f=${l}`); if (Array.isArray(d.meals)) uit.push(...d.meals); }); return uit.map(kies(['idMeal', 'strMeal', 'strCategory', 'strInstructions', 'strMealThumb', 'strSource', 'strArea', 'strCountry', ...Array.from({ length: 20 }, (_, i) => [`strIngredient${i + 1}`, `strMeasure${i + 1}`]).flat()])); },
   },
   maaltijd: { zet: zetMaaltijd, haal: async () => (await haal('https://www.lekkeremaaltijd.nl/api/recepten.json')).recepten.map(kies(['id', 'titel', 'url', 'rubriek', 'porties', 'tijden', 'keuken', 'ingredienten', 'stappen'])) },
-  mycasa: {
-    zet: zetMyCasa, streng: true,
-    haal: async () => {
-      const uit = new Map(); let volgend = 0, klaar = false;
-      await Promise.all(Array.from({ length: 4 }, async () => {
-        while (!klaar) {
-          const van = volgend; volgend += VAK;
-          for (let na = van; na < van + VAK;) {
-            const d = await haal(`https://mycasa.nl/api/owr/v1/recipes?limit=50${na ? `&after=${na}` : ''}`);
-            for (const r of d.items) uit.set(r.id, r);
-            if (!d.next_cursor) { klaar = true; break; }
-            if (d.next_cursor <= na) throw new Error('cursor'); else na = d.next_cursor;
-          }
-        }
-      }));
-      return [...uit.values()].map(kies(['id', 'title', 'categories', 'ingredients', 'instructions', 'image_url', 'prep_time_minutes', 'country']));
-    },
-  },
 };
-const PER_TAAL = { nl: ['maaltijd', 'mycasa'], en: ['mealdb'] };
+const PER_TAAL = { nl: ['maaltijd'], en: ['mealdb'] };
 
 async function uitKast(naam) { try { return await (await (await caches.open(KAST)).match(`${naam}.json`))?.json() ?? null; } catch { return null; } }
 async function inKast(naam, items) { try { await caches.delete('recepten-2'); await (await caches.open(KAST)).put(`${naam}.json`, new Response(JSON.stringify({ datum: Date.now(), items }), { headers: { 'content-type': 'application/json' } })); } catch { /* dan halen we ze de volgende keer weer op */ } }
 
 /** Zet ruwe gegevens om, laat onbetrouwbare recepten weg en deelt de rest in. */
-export function maakRecepten(items, vorm, streng = false) {
-  const alle = items.map(vorm), weg = streng ? kopieen(alle) : new Set();
-  return alle.filter((r) => !weg.has(r) && !mistIets(r)).map((r) => { r.momenten = deelIn(r); return r; });
+export function maakRecepten(items, vorm) {
+  return items.map(vorm).filter((r) => !mistIets(r)).map((r) => { r.momenten = deelIn(r); return r; });
 }
 
 async function laadBron(naam) {
-  const { zet: vorm, haal: ophalen, streng } = BRONNEN[naam], oud = await uitKast(naam), maak = (items) => maakRecepten(items, vorm, streng);
+  const { zet: vorm, haal: ophalen } = BRONNEN[naam], oud = await uitKast(naam), maak = (items) => maakRecepten(items, vorm);
   if (oud?.items?.length && Date.now() - oud.datum < WEEK) return maak(oud.items);
   try { const items = await ophalen(); if (!items.length) throw new Error('leeg'); await inKast(naam, items); return maak(items); }
   catch (e) { if (oud?.items?.length) return maak(oud.items); throw e; }
@@ -146,6 +112,7 @@ const bezig = new Map();
 /** Alle recepten in een taal. Valt een bron weg, dan krijg je de andere; pas zonder alle bronnen volgt een fout. */
 export function laadRecepten(taal = 'nl') {
   if (!bezig.has(taal)) {
+    globalThis.caches?.open(KAST).then((c) => c.delete('mycasa.json')).catch(() => {});   // eerdere bron, niet betrouwbaar genoeg
     bezig.set(taal, Promise.allSettled(PER_TAAL[taal].map(laadBron)).then((uit) => {
       const goed = uit.filter((u) => u.status === 'fulfilled').flatMap((u) => u.value);
       if (goed.length < 1 || uit.some((u) => u.status === 'rejected')) bezig.delete(taal);

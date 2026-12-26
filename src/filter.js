@@ -13,6 +13,7 @@ const PLEK = [
   [/^(?:pavlova|suspiros|waldorf(?!s)|macaroni pudding)/, ['toetje']],
   [/^(?:poffertjes|wentelteefjes|crepes|beghrir|msemen|american pancakes|luchtige pannenkoekjes met karnemelk|pannenkoek spiesjes)/, ['ontbijt', 'toetje']],
 ];
+const BROOD = /\b(?:focaccia|naan|injera|khobz|paratha|manakish|piadina|msemen|pide|pissaladiere|quiche|empanadas?|pizza)\b|(?<!krenten)\b[a-z]*brood\b(?! met)/;
 const HOOFD = /bowl|salade|salad\b|udang|pasta|spaghetti|macaroni|tagliatelle|penne|orzo|rijst|noedels|\bkip\b|zalm|gehakt|garnalen|friet|burger|chicken|beef|pork|lamb|fish|prawns?|noodles|rice|\begg/;
 const ZOET = new Set(['suiker', 'honing', 'vanille', 'vanillesuiker', 'ahornsiroop', 'stroop', 'chocolade', 'melkchocolade', 'gecondenseerde melk', 'cacaopoeder', 'dulce de leche', 'koekjes', 'jam']);
 const VLEES = new Set(['rundvlees', 'lams- of geitenvlees', 'varkensvlees', 'spek of ham', 'worst', 'cornedbeef', 'vlees, soort onbekend', 'gehakt (vaak rund en varken)', 'wild']);
@@ -26,6 +27,13 @@ const plat = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’'
 
 /** Verbetert de momenten van een recept: een saus is geen diner, een cocktail ook niet. */
 export function deelIn(r) {
+  const uit = plek(r);
+  if (r.taal !== 'nl' || !uit.some((m) => m === 'diner' || m === 'bijgerecht')) return uit;
+  // De Nederlandse bron kent geen lunch of bakken: soep, salade, belegd brood en hartige taart zijn ook lunch.
+  const t = plat(r.naam), soort = gerechten({ ...r, ingredienten: [] });
+  return [...new Set([...uit, ...(soort.some((g) => ['soep', 'salade', 'brood', 'pizza'].includes(g)) ? ['lunch'] : []), ...(soort.includes('soep') || (soort.includes('salade') && !/bowl/.test(t)) ? ['soep'] : []), ...(BROOD.test(t) ? ['bakken'] : [])])];
+}
+function plek(r) {
   const titel = plat(r.naam), kop = titel.split(/\s+(?:met|in|uit|van|voor|op|with|for|and|en|&)\s+|[(,:]|\s-\s/)[0].trim(), woorden = kop.split(/[\s/-]+/).filter(Boolean);
   const eerste = woorden[0] || '', laatste = woorden.at(-1) || '', n = namen(r), hartig = [...n].some((x) => HARTIG.has(x)), rand = (rx) => rx.test(eerste) || rx.test(laatste);
   const vast = PLEK.find(([rx]) => rx.test(titel.replace(/^oma'?s?[\s:-]+/, '')));
