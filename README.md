@@ -7,7 +7,7 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 - **Oordeel:** niet geven (rood), let op (oranje), onbekend (grijs) of niets gevonden (blauw). Er is bewust geen groen vinkje.
 - **Product toevoegen:** staat een product of de ingrediëntenlijst niet in Open Food Facts, dan brengt de app je naar het formulier daar.
 - **Eerst je allergieën:** kies wat niet mag, met per allergeen een schuif voor allergie of intolerantie. Daarna kies je: scannen of recepten zoeken.
-- **Recepten:** ruim 750 recepten van [TheMealDB](https://www.themealdb.com), gefilterd op je keuzes. Per recept zie je welke etiketten je moet nalezen. Eenmaal opgehaald werken ze ook zonder internet.
+- **Recepten:** ruim 1.800 Nederlandse recepten van [Lekkere Maaltijd](https://www.lekkeremaaltijd.nl) en [MyCasa](https://mycasa.nl), of Engelse van [TheMealDB](https://www.themealdb.com), gefilterd op je keuzes. Je kiest de taal in de instellingen. Maten zijn omgerekend naar gram, milliliter en °C. Eenmaal opgehaald werken ze ook zonder internet.
 - **Vervangingen:** zit er iets in wat niet mag, dan geeft de app een vervanging die wel bij je keuzes past, tot drie ingrediënten per recept.
 - **Etiket:** typ of plak de ingrediënten als een product niet in de database staat. Werkt ook zonder internet.
 - **Gerecht:** typ wat je in een restaurant wilt bestellen. De app doet een aanname over de ingrediënten en geeft een vraag voor de bediening.
@@ -35,7 +35,7 @@ De app zet zichzelf klaar voor offline gebruik (`sw.js`). Gerecht en Instellinge
 - `src/check.js`: het oordeel
 - `src/dishes.js`, `src/dish.js`: gerechten met aannames, en het herkennen daarvan
 - `src/cards.js`, `src/card.js`: vertalingen en opbouw van de kaart voor de keuken
-- `src/mealdb.js`, `src/foods.js`, `src/recipe.js`, `src/swaps.js`: recepten ophalen, hun ingrediënten koppelen aan allergenen, het filter en de vervangingen
+- `src/recepten.js`, `src/foods.js`, `src/eten.js`, `src/metriek.js`, `src/recipe.js`, `src/swaps.js`: recepten ophalen, hun ingrediënten koppelen aan allergenen, het filter en de vervangingen
 - `src/settings.js`, `src/api.js`, `src/scan.js`, `src/app.js`: opslag, productdatabase, camera, scherm
 - `vendor/zxing/`: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT)
 - `docs/ontwerp.md`: keuzes en grenzen

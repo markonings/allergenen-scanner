@@ -1,12 +1,12 @@
 import { ALLERGENEN, GROEPEN } from './rules.js';
 import { beoordeel, vanEtiket, vindplaatsen } from './check.js';
-import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, leesTaal, bewaarTaal, isKlaar, zetKlaar, naarCode, vanCode } from './settings.js';
+import { lees, bewaar, samenvatting, STANDAARD, isGelezen, zetGelezen, leesTaal, bewaarTaal, leesReceptTaal, bewaarReceptTaal, isKlaar, zetKlaar, naarCode, vanCode } from './settings.js';
 import { geldigeCode, haalProduct, winkelcode, zoekLink, toevoegLink } from './api.js';
 import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
 import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
-import { zoekRecepten } from './recipe.js';
-import { MOMENTEN, laadRecepten } from './mealdb.js';
+import { zoekRecepten, zoektekst } from './recipe.js';
+import { MOMENTEN, RECEPTTALEN, laadRecepten } from './recepten.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
@@ -367,26 +367,29 @@ $('reset').addEventListener('click', () => {
   inst = structuredClone(STANDAARD); bouwInstellingen(); gewijzigd();
 });
 
-/* ── Recepten van TheMealDB: #recepten, #recepten/lunch, #recepten/lunch/52772 ── */
+/* ── Recepten: #recepten, #recepten/lunch, #recepten/lunch/mc-679 ── */
 const PER_KEER = 30;
-let recepten = null, getoond = PER_KEER, vorigMoment = '', ruilLijst = false, gevonden = {};
+let receptTaal = leesReceptTaal(), recepten = null, getoond = PER_KEER, vorigMoment = '', ruilLijst = false, gevonden = {};
+$('recipeLang').append(...RECEPTTALEN.map((t) => { const o = el('option', '', t.naam); o.value = t.code; return o; }));
+$('recipeLang').value = receptTaal;
+$('recipeLang').addEventListener('change', () => { receptTaal = $('recipeLang').value; recepten = null; bewaarReceptTaal(receptTaal); });
 /** Zoeken kost op een telefoon even tijd, dus bewaren we de laatste uitkomst. */
-const zoek = (moment) => { const sleutel = moment + JSON.stringify(inst); if (gevonden.sleutel !== sleutel) gevonden = { sleutel, ...zoekRecepten(recepten, inst, moment) }; return gevonden; };
+const zoek = (moment) => { const sleutel = moment + receptTaal + JSON.stringify(inst); if (gevonden.sleutel !== sleutel) gevonden = { sleutel, ...zoekRecepten(recepten, inst, moment) }; return gevonden; };
 const link = (tekst, href, cls) => { const a = el('a', cls, tekst); a.href = href; return a; };
 const buiten = (tekst, href, cls) => { const a = link(tekst, href, cls); a.target = '_blank'; a.rel = 'noopener'; return a; };
-const foto = (r, maat, px) => { const f = el('img'); f.src = `${r.foto}/${maat}`; f.alt = ''; f.width = px; f.height = px; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer'; f.onerror = () => f.remove(); return f; };
+const foto = (r, maat, px) => { const f = el('img'); f.src = r.maten ? `${r.foto}/${maat}` : r.foto; f.alt = ''; f.width = px; f.height = px; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer'; f.onerror = () => f.remove(); return f; };
 
 function toonRecepten(eerste) {
   const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
   if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; }
-  const klaarMetLaden = laadRecepten().then((r) => { recepten = r; });
+  const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal) recepten = r; });
   if (!m) {
     klaarMetLaden.catch(() => {});
     const tegels = el('div', 'meals');
     tegels.append(...MOMENTEN.map((x) => link(x.naam, `#recepten/${x.id}`, '')));
-    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', 'Recepten van TheMealDB, in het Engels.'));
+    vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd en MyCasa.' : 'Recepten van TheMealDB, in het Engels.'));
   } else if (!recepten) {
-    const hier = location.hash, stand = el('p', 'pitch', 'Recepten ophalen. Dit duurt een paar tellen.');
+    const hier = location.hash, stand = el('p', 'pitch', 'Recepten ophalen. De eerste keer duurt dat even.');
     stand.setAttribute('role', 'status');
     vak.replaceChildren(link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam), stand);
     $('mark').classList.add('busy');
@@ -415,8 +418,8 @@ function toonLijst(vak, m, id) {
     vak.append(keuze);
   }
   ul.append(...lijst.slice(0, getoond).map((x) => {
-    const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.filter((i) => i.ruil).map((i) => i.naam))];
-    t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.length} ingrediënten`));
+    const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
+    t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
     if (x.foto) a.append(foto(x, 'small', 72));
     a.append(t); li.append(a); return li;
   }));
@@ -427,9 +430,9 @@ function toonLijst(vak, m, id) {
 
 const hoofd = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Markeert in een stap de woorden die je moet vervangen. */
-function streep(t, woorden) {
+function streep(t, zoekIn, woorden) {
   const plek = [];
-  for (const w of woorden) for (const x of t.matchAll(w)) plek.push([x.index, x.index + x[0].length]);
+  for (const w of woorden) for (const x of zoekIn.matchAll(w)) plek.push([x.index, x.index + x[0].length]);
   plek.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const uit = []; let i = 0;
   for (const [a, b] of plek) { if (a < i) continue; uit.push(t.slice(i, a), el('mark', '', t.slice(a, b))); i = b; }
@@ -437,36 +440,41 @@ function streep(t, woorden) {
 }
 
 function toonRecept(vak, m, r) {
-  const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length), ruil = [...new Map(r.ingredienten.filter((i) => i.ruil).map((i) => [i.en.toLowerCase(), i])).values()];
+  const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length), ruil = [...new Map(r.ingredienten.flatMap((i) => i.ruil || []).map((d) => [d.naam + d.en.toLowerCase(), d])).values()], en = r.taal === 'en';
   ingr.append(...r.ingredienten.map((i) => {
+    if (i.kop) return el('li', 'kop', i.naam);
     const li = el('li'), t = el('span', '', i.naam);
-    if (i.en.toLowerCase() !== i.naam.toLowerCase()) { const s = el('small', '', i.en); s.lang = 'en'; t.append(s); }
-    if (i.ruil) { li.className = 'swap'; t.append(el('strong', '', `Vervang door ${i.ruil[0].naam}`)); }
+    if (en && i.en.toLowerCase() !== i.naam.toLowerCase()) { const s = el('small', '', i.en); s.lang = 'en'; t.append(s); }
+    if (i.ruil) { li.className = 'swap'; t.append(el('strong', '', `Vervang ${i.ruil.map((d) => `${d.naam} door ${d.opties[0].naam}`).join(', en ')}`)); }
     li.append(el('b', '', i.hoeveel), t); return li;
   }));
-  stap.lang = 'en'; stap.append(...r.stappen.map((t) => { const li = el('li'), zin = el('div'); zin.append(...streep(t, r.vervangen)); li.append(zin); return li; }));
+  stap.lang = r.taal; stap.append(...r.stappen.map((t) => { const li = el('li'), zin = el('div'); zin.append(...streep(t, zoektekst(r, t), r.vervangen)); li.append(zin); return li; }));
   if (r.foto) { const f = foto(r, 'medium', 350); f.className = 'dish-photo'; kaartje.append(f); }
-  const kop = el('h2', '', r.naam); kop.lang = 'en';
-  kaartje.append(kop, el('h3', 'gap', 'Ingrediënten'), ingr);
+  const kop = el('h2', '', r.naam); kop.lang = r.taal;
+  const feit = [r.minuten ? `${r.minuten} minuten` : '', r.porties ? `${r.porties} personen` : ''].filter(Boolean).join(', ');
+  kaartje.append(kop); if (feit) kaartje.append(el('p', 'note', feit));
+  kaartje.append(el('h3', 'gap', 'Ingrediënten'), ingr);
   if (ruil.length) {
     const vak2 = el('section', 'labels swaps');
     vak2.append(el('h3', '', 'Dit moet je vervangen'), ...ruil.map((i) => {
       const d = el('div'), ul = el('ul', 'read');
-      ul.append(...i.ruil.map((o) => { const li = el('li'); li.append(el('b', '', hoofd(o.naam)), el('span', '', hoofd(o.tip))); if (o.check.length) li.append(el('span', 'can', `Lees het etiket. Kan bevatten: ${o.check.join(', ')}`)); return li; }));
-      d.append(el('h4', '', `${hoofd(i.naam)} (${i.en})`), ul); return d;
-    }), el('p', '', 'In de stappen hieronder staat nog het oude ingrediënt. Het is daar gemarkeerd.'));
+      ul.append(...i.opties.map((o) => { const li = el('li'); li.append(el('b', '', hoofd(o.naam)), el('span', '', hoofd(o.tip))); if (o.check.length) li.append(el('span', 'can', `Lees het etiket. Kan bevatten: ${o.check.join(', ')}`)); return li; }));
+      d.append(el('h4', '', en ? `${hoofd(i.naam)} (${i.en})` : hoofd(i.naam)), ul); return d;
+    }));
+    if (stap.querySelector('mark')) vak2.append(el('p', '', 'In de stappen hieronder staat nog het oude ingrediënt. Het is daar gemarkeerd.'));
     kaartje.append(vak2);
   }
   if (lezen.length) {
     const ul = el('ul', 'read'), geel = el('section', 'labels');
-    ul.append(...lezen.map((i) => { const li = el('li'); li.append(el('b', '', `${i.naam} (${i.en})`), el('span', '', `Kan bevatten: ${i.check.join(', ')}`)); return li; }));
+    ul.append(...lezen.map((i) => { const li = el('li'); li.append(el('b', '', en ? `${i.naam} (${i.en})` : hoofd(i.naam)), el('span', '', `Kan bevatten: ${i.check.join(', ')}`)); return li; }));
     geel.append(el('h3', '', 'Lees deze etiketten na'), ul, link('Scan een ingrediënt', '#scan', 'text-btn')); kaartje.append(geel);
   }
-  const vertaal = `https://translate.google.com/?${new URLSearchParams({ sl: 'en', tl: 'nl', op: 'translate', text: r.stappen.join('\n').slice(0, 4900) })}`;
-  kaartje.append(el('h3', 'gap', 'Zo maak je het'), buiten('Vertaal de stappen met Google', vertaal, ''), stap,
-    el('p', 'note end', 'De app controleert de ingrediënten en de stappen, maar gebruikers van TheMealDB vullen die zelf in. Vergelijk ze met het originele recept en lees altijd elk etiket. Bijna alles kan sporen bevatten.'),
-    buiten('Bekijk op TheMealDB', `https://www.themealdb.com/meal/${encodeURIComponent(r.id)}`, ''));
-  if (r.bron) kaartje.append(buiten('Bekijk het originele recept', r.bron, ''));
+  kaartje.append(el('h3', 'gap', 'Zo maak je het'));
+  if (en) kaartje.append(buiten('Vertaal de stappen met Google', `https://translate.google.com/?${new URLSearchParams({ sl: 'en', tl: 'nl', op: 'translate', text: r.stappen.join('\n').slice(0, 4900) })}`, ''));
+  kaartje.append(stap,
+    el('p', 'note end', `De app controleert de ingrediënten en de stappen, maar het recept komt van ${r.bron.naam} en kan fouten bevatten. Vergelijk het met het origineel en lees altijd elk etiket. Bijna alles kan sporen bevatten.`),
+    buiten(`Bekijk op ${r.bron.naam}`, r.bron.url, ''));
+  if (r.origineel) kaartje.append(buiten('Bekijk het originele recept', r.origineel, ''));
   vak.replaceChildren(link(`Terug naar ${m.naam.toLowerCase()}`, `#recepten/${m.id}`, 'text-btn'), kaartje);
 }
 

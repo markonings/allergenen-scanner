@@ -68,11 +68,14 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - De app begint met de allergieën. Pas na "Verder" komen het startscherm en de tabs. Daarna opent de app op het startscherm.
 - Allergie of intolerantie: een schuif per gekozen allergeen, standaard allergie. Intolerantie maakt alleen sporen milder (nooit rood) en past de tekst op de keukenkaart aan. Een ingrediënt dat er echt in zit, blijft rood. "Melk" blijft ook lactosevrije melk afkeuren, want daar zit melkeiwit in.
 
-## Recepten van TheMealDB
-- Gekozen omdat er geen geheime sleutel in de openbare code hoeft, de API vanuit de browser werkt en de voorwaarden kopiëren en aanpassen toestaan. Spoonacular en Edamam vragen een eigen sleutel. Sleutel "1" is voor tests en persoonlijk gebruik. Voor een app in een appstore vraagt TheMealDB een betaalde sleutel.
-- TheMealDB geeft geen allergenen. Elke ingrediëntnaam is in `src/foods.js` gekoppeld aan wat er altijd in zit en wat erin kan zitten. Staat een naam daar niet in, dan valt het recept af.
-- Ook de titel, de hoeveelheden en de bereiding gaan door de scanner. Dat vangt recepten waarvan de ingrediëntenlijst niet volledig is, zoals boter die pas in een stap opduikt.
-- De app haalt alle recepten in een keer op en bewaart ze een week. Allergieën gaan niet naar TheMealDB.
+## Recepten
+- Nederlands komt van Lekkere Maaltijd en MyCasa, Engels van TheMealDB. Alle drie hebben een open API zonder sleutel die vanuit de browser werkt.
+- Lekkere Maaltijd staat overnemen toe met bronvermelding en link. MyCasa noemt de API openbaar maar geeft geen licentie. Daarom staat er geen recepttekst in deze repo: de app haalt alles live op en linkt naar het origineel. Voor een app in een appstore vraagt TheMealDB een betaalde sleutel.
+- Albert Heijn en Jumbo hebben geen openbare recepten-API en weren geautomatiseerd verkeer.
+- Er wordt niet automatisch vertaald: een verkeerd vertaald ingrediënt is bij een allergie een risico. Per taal is er een bron in die taal.
+- Geen bron geeft allergenen per ingrediënt. `src/foods.js` (Engels) en `src/eten.js` (Nederlands) koppelen elk ingrediënt aan wat er altijd in zit en wat erin kan zitten. Staat er een woord in een regel dat de app niet kent, dan valt het recept af.
+- Ook de titel en de bereiding gaan door de scanner. Dat vangt recepten met een onvolledige ingrediëntenlijst.
+- De app bewaart de recepten een week. Allergieën gaan niet naar de receptensites.
 - "Mag wel / Niet zeker / Mag niet" in plaats van "Nee / Niet zeker / Ja": "ja" kon ook "ja, dat mag" betekenen.
 
 ## Vervangingen

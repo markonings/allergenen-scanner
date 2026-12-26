@@ -2,6 +2,19 @@
    Een optie: naam~zit erin~kan erin zitten~tip. Opties staan op volgorde van voorkeur, gescheiden met ;; */
 const tekst = String.raw`
 boter|(?<!peanut |almond |cocoa )butter(?:ed|y)?|plantaardige margarine~~melk,soja,erwt~om mee te bakken en in deeg;;olijfolie~~~alleen om in te bakken: gebruik iets minder dan de boter;;kokosolie~kokos~~smaakt licht naar kokos
+gemengde groente|vegetables|wortel, courgette en broccoli~wortel,pompoen,kool~~zelf snijden, zonder erwten en bonen;;courgette en paprika~pompoen,paprika~~zelf snijden, zonder erwten en bonen
+karamel|caramel|karamel van suiker en water~~~zelf smelten in een droge pan
+spliterwt|split peas?|zoete aardappel in blokjes~aardappel~~kook deze apart gaar
+gochujang|gochujang|sambal met een beetje honing~paprika~soja,gluten,sulfiet~begin met weinig, dit is heter
+fenegriek|fenugreek|mosterdzaad met een snufje selderijzout~mosterd,selderij~~gebruik weinig
+margarine|margarine|plantaardige margarine~~melk,soja,erwt~kies er een zonder melk;;olijfolie~~~alleen om in te bakken
+gehakt (vaak rund en varken)|mince|kipgehakt~kip~melk,soja,erwt,gluten,tarwe,ei~vraag de slager wat er doorheen zit
+maggi|maggi|zout met verse peterselie en lavas~~selderij~gebruik weinig en proef
+miso|miso|zout met een beetje honing~~~gebruik weinig en proef
+pesto|pesto|basilicum met olijfolie, zout en pijnboompitten~pijnboompit~~zelf fijnmalen, zonder kaas;;basilicum met olijfolie en zout~~~zelf fijnmalen, zonder kaas en noten
+glasnoedels|glass noodles|rijstnoedels~~gluten~week of kook volgens de verpakking
+chocoladepasta met hazelnoot|nutella|pure chocolade zonder melk en soja, gesmolten~~melk,soja,hazelnoot,amandel,pinda,gluten,tarwe~minder zoet
+haverdrank|oat milk|rijstdrank~~soja,erwt,amandel~dunner dan haverdrank
 melk|(?<!coconut |almond |soy |soya |oat |rice |condensed |evaporated )(?:butter)?milk|rijstdrank~~soja,erwt,amandel~dunner en zoeter dan melk;;haverdrank ongezoet~gluten~soja,erwt,tarwe~past bijna overal;;kokosmelk, verdund met water~kokos~melk,guar,sulfiet~smaakt naar kokos
 room|(?<!ice |ice-|sour |soured |coconut |cocoa )cream|kokosroom~kokos~melk,guar,sulfiet~ook om op te kloppen als hij koud is;;haverroom~gluten~soja,erwt,guar,tarwe~om mee te koken, niet om op te kloppen
 zure room|(?:sour(?:ed)? cream|cr[eè]me fra[iî]che|fromage frais)|kokosyoghurt ongezoet met een beetje azijn~kokos~soja,erwt,melk,guar,tara,amandel,sulfiet~pas op het laatst erdoor roeren
@@ -65,4 +78,4 @@ export const VERVANGINGEN = new Map(tekst.trim().split('\n').flatMap((r) => {
   const item = { woorden: new RegExp(`\\b(?:${r.slice(een + 1, twee)})\\b`, 'gi'), opties: r.slice(twee + 1).split(';;').map((o) => { const [naam, bevat, check, tip] = o.split('~'); return { naam, bevat: lijst(bevat), check: lijst(check), tip: tip || '' }; }) };
   return (namen === 'garnalen, krab of kreeft' ? [namen] : namen.split(',')).map((n) => [n, item]);
 }));
-export const vervanging = (i) => VERVANGINGEN.get(`=${i.en.toLowerCase()}`) || VERVANGINGEN.get(i.naam);
+export const vervanging = (i) => VERVANGINGEN.get(`=${(i.en || '').toLowerCase()}`) || VERVANGINGEN.get(i.naam);

@@ -44,6 +44,11 @@ const TAAL = 'allergenen-taal';
 export function leesTaal(opslag = globalThis.localStorage) { try { return opslag.getItem(TAAL) || 'nl'; } catch { return 'nl'; } }
 export function bewaarTaal(code, opslag = globalThis.localStorage) { try { opslag.setItem(TAAL, code); } catch { /* dan begint de kaart weer in het Nederlands */ } }
 
+// Taal van de recepten. Nederlands en Engels komen uit verschillende bronnen.
+const RECEPTTAAL = 'allergenen-recepttaal';
+export function leesReceptTaal(opslag = globalThis.localStorage) { try { return opslag.getItem(RECEPTTAAL) === 'en' ? 'en' : 'nl'; } catch { return 'nl'; } }
+export function bewaarReceptTaal(code, opslag = globalThis.localStorage) { try { opslag.setItem(RECEPTTAAL, code); } catch { /* dan blijft het Nederlands */ } }
+
 /* Code om instellingen naar een andere telefoon te brengen. Met controlegetal: een half geplakte code mag nooit ongemerkt allergenen missen. */
 const som = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
 

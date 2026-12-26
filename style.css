@@ -330,3 +330,6 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 .swaps .can { display: block; margin-top: 2px; font-weight: 700; }
 .swaps > p { margin-top: 14px; }
 .steps mark { padding: 0 4px; border-radius: 6px; background: #ffd84a; color: #1b0a3a; font-weight: 700; }
+
+.ingrs li.kop { display: block; padding-top: 18px; font-weight: 800; }
+#recipeLang { width: 100%; min-height: 52px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: 26px; background: var(--block-2); color: inherit; font: inherit; font-weight: 700; }

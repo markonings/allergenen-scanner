@@ -5,6 +5,7 @@
 const plant = '(?:kokos(?:noot)?|coco(?:nut)?|amandel|almond|mandel|haver|oat|hafer|rijst|rice|reis|soja|soya?|noten|nut|hennep|hemp|cashew|hazelnoot|hazelnut|haselnuss|erwten|pea)';
 
 const MELK = [
+  '\\bparmezaan\\w*', '\\bburrata\\b', '\\bhall?oumi\\b', '\\bpaneer\\b', '\\bmanchego\\b', '\\bprovolone\\b', '\\btaleggio\\b', '\\bstilton\\b', '\\broquefort\\b', '\\bmonchou\\b', '\\bboursin\\b', '\\btzatziki\\b',
   '\\w*melk\\w*', '\\w*milk\\w*', '\\w*milch\\w*', '\\blaits?\\b', '\\blaiti\\w*', '\\bleche\\w*', '\\blatte\\w*', '\\blacte[oa]s?\\b', 'lattiero\\w*',
   '\\w*zuivel\\w*', '\\bdairy\\b', '\\bwei(?:poeder|eiwit\\w*|prote\\w*|permeaat|concentraat|producten?)?\\b', '\\bwhey\\w*', '\\w*molke\\w*', 'lactoserum', 'petit[\\s-]lait', 'babeurre', '\\bsuero\\b', '\\bsiero\\b',
   '\\w*[ck]asein\\w*', 'caseina\\w*', '\\bla[ck]to(?:se?|sio|globulin\\w*|albumin\\w*|ferrin\\w*)\\b', '\\bla[ck]talbumin\\w*', '\\blattosio\\b', 'e[\\s-]?966',
@@ -40,9 +41,9 @@ export const ALLERGENEN = [
   { id: 'melk', groep: 'melk', naam: 'Melk', uitleg: 'Melkeiwit en lactose. Ook lactosevrije melk, geiten- en schapenmelk worden rood.', tags: ['en:milk'], rx: MELK, niet: MELK_NIET, voorbeelden: ['volle melk', 'caseïne', 'wei'] },
 
   { id: 'soja', groep: 'peul', naam: 'Soja', tags: ['en:soybeans'], voorbeelden: ['sojasaus', 'tofu'],
-    rx: ['\\w*soi?j\\w*(?:\\s+(?:bon|bohn)\\w+)?', '\\bsoy\\w*(?:\\s+beans?)?', '\\bsoia\\b', '\\btofu\\b', '\\btempeh?\\b', '\\bedamame\\b', '\\bmiso\\b', '\\bnatto\\b', '\\btamari\\b', '\\bshoyu\\b', '\\bokara\\b', '\\btvp\\b', '\\be[\\s-]?426\\b'] },
+    rx: ['\\bketjap\\b', '\\btah(?:oe|u)\\b', '\\bteriyaki\\w*', '\\bhoisin\\w*', '\\bponzu\\b', '\\bgochujang\\b', '\\w*soi?j\\w*(?:\\s+(?:bon|bohn)\\w+)?', '\\bsoy\\w*(?:\\s+beans?)?', '\\bsoia\\b', '\\btofu\\b', '\\btempeh?\\b', '\\bedamame\\b', '\\bmiso\\b', '\\bnatto\\b', '\\btamari\\b', '\\bshoyu\\b', '\\bokara\\b', '\\btvp\\b', '\\be[\\s-]?426\\b'] },
   { id: 'erwt', groep: 'peul', naam: 'Erwt', uitleg: 'Ook erwteneiwit, doperwten en peultjes.', voorbeelden: ['erwtenvezel', 'peultjes'],
-    rx: ['\\w*erwt\\w*', '\\bpeas?\\b', '\\w*erbse\\w*', '\\bpois\\b', 'guisante\\w*', 'pisell\\w*', '\\bpeul(?:tjes|en)\\b'],
+    rx: ['\\bsugar\\s?snaps?\\b', '\\bkapucijners?\\b', '\\w*erwt\\w*', '\\bpeas?\\b', '\\w*erbse\\w*', '\\bpois\\b', 'guisante\\w*', 'pisell\\w*', '\\bpeul(?:tjes|en)\\b'],
     niet: ['\\w*kikker[\\s-]*erwt\\w*', '\\bchick[\\s-]*peas?\\b', '\\w*kichererbse\\w*', '\\bpois[\\s-]+chiches?\\b'] },
   { id: 'pinda', groep: 'peul', naam: 'Pinda', tags: ['en:peanuts'], voorbeelden: ['pinda', 'arachideolie'],
     rx: ['\\w*pinda\\w*', '\\bpeanut\\w*', '\\bground\\s?nuts?\\b', '\\baardno\\w*', '\\barachi\\w*', '\\w*erdnu\\w*', 'cacahu\\w*', '\\bmani\\b', '\\bsatay\\b', '\\bsate(?:saus)?\\b'] },
@@ -51,7 +52,7 @@ export const ALLERGENEN = [
     rx: ['\\w*kikker[\\s-]*erwt\\w*', '\\bchick[\\s-]*peas?\\b', '\\w*kichererbse\\w*', '\\bpois[\\s-]+chiches?\\b', 'garbanzo\\w*', '\\bceci\\b', '\\bh(?:o?u)m+o?us\\b', '\\bgram\\s+flour\\b', '\\bbesan\\b', '\\bfalafel\\w*'] },
   { id: 'linzen', groep: 'peul', naam: 'Linzen', voorbeelden: ['rode linzen'], rx: ['\\blinze\\w*', '\\blentil\\w*', '\\blinsen\\w*', '\\blentej\\w*', '\\blenticchi\\w*', '\\burad\\b', '\\bdh?als?\\b'] },
   { id: 'bonen', groep: 'peul', naam: 'Bonen en overige', uitleg: 'Ook sperziebonen, tuinbonen, taugé en "peulvruchten" zonder soort.', voorbeelden: ['witte bonen', 'taugé'],
-    rx: ['\\w*bonen\\w*', '\\w*boon\\b', '\\w*boontjes?\\b', '\\bbeans?\\b', '\\w*bohne\\w*', '\\bharicots?\\b', '\\bflageolets?\\b', '\\bfeves?\\b', '\\bfeverol\\w*', '\\bjudias?\\b', '\\balubias?\\b', '\\bfrijol\\w*', '\\bhabas?\\b', '\\bfagiol\\w*', '\\bfav[ae]\\b', '\\bfaba\\b', '\\bmung\\w*', '\\btauge\\b', '\\bpeulvrucht\\w*', '\\blegumes?\\b', '\\blegumineu\\w*', '\\w*hulsenfr\\w*', '\\blegumbre\\w*', '\\blegumi\\b', '\\bpulses?\\b'],
+    rx: ['\\bkousen?band\\b', '\\btaugeh\\b', '\\bkidney\\s?beans?\\b', '\\w*bonen\\w*', '\\w*boon\\b', '\\w*boontjes?\\b', '\\bbeans?\\b', '\\w*bohne\\w*', '\\bharicots?\\b', '\\bflageolets?\\b', '\\bfeves?\\b', '\\bfeverol\\w*', '\\bjudias?\\b', '\\balubias?\\b', '\\bfrijol\\w*', '\\bhabas?\\b', '\\bfagiol\\w*', '\\bfav[ae]\\b', '\\bfaba\\b', '\\bmung\\w*', '\\btauge\\b', '\\bpeulvrucht\\w*', '\\blegumes?\\b', '\\blegumineu\\w*', '\\w*hulsenfr\\w*', '\\blegumbre\\w*', '\\blegumi\\b', '\\bpulses?\\b'],
     niet: ['\\b(?:cacao|cocoa|kakao|koffie|coffee|kaffee|vanille|vanilla|soja|soya?|tonka|locust|carob|jelly)[\\s-]*(?:bo(?:on|nen|ontjes)|beans?|bohnen?)\\b', '\\bbonenkruid\\b', '\\bfeves?\\s+de\\s+(?:cacao|soja|tonka)', '\\bhabas?\\s+de\\s+(?:cacao|soja)', '\\bfav[ae]\\s+di\\s+(?:cacao|soia)'] },
 
   { id: 'johannes', groep: 'verwant', mild: true, naam: 'Johannesbroodpitmeel (E410)', voorbeelden: ['johannesbroodpitmeel', 'carob'], rx: ['johannesbrood\\w*', 'johannisbrot\\w*', '\\blocust\\s+bean\\w*', '\\bcarob\\w*', 'caroub\\w*', '\\bgarrof\\w*', 'algarrob\\w*', '\\bcarrub\\w*', '\\be[\\s-]?410\\b'] },

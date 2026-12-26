@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: https://images.openfoodfacts.org https://www.themealdb.com; connect-src 'self' https://world.openfoodfacts.org https://www.themealdb.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: https://images.openfoodfacts.org https://www.themealdb.com https://mycasa.nl; connect-src 'self' https://world.openfoodfacts.org https://www.themealdb.com https://mycasa.nl https://www.lekkeremaaltijd.nl; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex">
   <title>Allergenenscanner</title>
@@ -110,6 +110,13 @@
     </div>
   </section>
   <section class="group">
+    <h3 class="lbl">Taal van de recepten</h3>
+    <div class="block">
+      <label for="recipeLang">Kies een taal. De maten zijn altijd in gram, milliliter en graden Celsius.</label>
+      <select id="recipeLang"></select>
+    </div>
+  </section>
+  <section class="group">
     <h3 class="lbl">Naar een andere telefoon</h3>
     <div class="block">
       <p class="note">Deze keuzes staan alleen op deze telefoon. Wijzig je iets, zet het dan ook op de andere telefoon.</p>
@@ -124,7 +131,7 @@
   <div class="next"><p id="nextError" class="error" role="alert" hidden>Kies eerst minstens één allergeen of vul zelf een ingrediënt in.</p><button type="button" id="next" class="primary">Verder</button></div>
 </main>
 
-<footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Recepten: <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
+<footer class="foot"><button type="button" id="openNotice" class="foot-btn">Lees de waarschuwing en privacy</button><br>Deze app vervangt het etiket niet. Recepten veranderen en gegevens kunnen fout zijn. Bij gerechten gokt de app het recept. Productgegevens van vrijwilligers: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Recepten: <a href="https://www.lekkeremaaltijd.nl" target="_blank" rel="noopener">Lekkere Maaltijd</a>, <a href="https://mycasa.nl" target="_blank" rel="noopener">MyCasa</a> en <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#home" id="tabHome"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -149,7 +156,7 @@
   <h3>Eigen risico</h3>
   <p>Dit is een privéproject zonder commercieel doel, niet gecontroleerd door een arts of diëtist. Je gebruikt het op eigen risico. De maker is niet aansprakelijk voor schade door het gebruik ervan, voor zover de wet dat toelaat.</p>
   <h3>Privacy</h3>
-  <p>Je keuzes en camerabeelden blijven op je telefoon. Bij het opzoeken van een product gaat het productnummer naar Open Food Facts; die ziet daarbij ook je IP-adres. Kies je voor zoeken met Google, dan gaat je zoekopdracht naar Google. Laat je de kaart voor de keuken door Google vertalen, dan gaan de gekozen allergenen naar Google. Wat je bij Open Food Facts toevoegt, is openbaar. Recepten en foto's komen van TheMealDB. Die ziet je IP-adres, maar niet je allergieën.</p>
+  <p>Je keuzes en camerabeelden blijven op je telefoon. Bij het opzoeken van een product gaat het productnummer naar Open Food Facts; die ziet daarbij ook je IP-adres. Kies je voor zoeken met Google, dan gaat je zoekopdracht naar Google. Laat je de kaart voor de keuken door Google vertalen, dan gaan de gekozen allergenen naar Google. Wat je bij Open Food Facts toevoegt, is openbaar. Recepten en foto's komen van Lekkere Maaltijd, MyCasa of TheMealDB. Die zien je IP-adres, maar niet je allergieën.</p>
   <button type="button" id="noticeOk" class="primary">Ik begrijp het</button>
 </dialog>
 <dialog id="card" aria-label="Kaart voor de keuken">

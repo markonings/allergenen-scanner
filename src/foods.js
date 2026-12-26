@@ -270,7 +270,7 @@ garam masala;biryani masala;kabse spice;ras el hanout;chinese five spice powder;
 red curry paste;thai red curry paste;thai green curry paste;massaman curry paste;panang curry paste|thaise currypasta|paprika,ui,knoflook,schaaldier|vis,soja,pinda
 `;
 
-const lijst = (s) => [...new Set((s || '').split(',').flatMap((x) => (GROEP[x.trim()] || x).split(',')).map((x) => x.trim()).filter(Boolean))];
+export const lijst = (s) => [...new Set((s || '').split(',').flatMap((x) => (GROEP[x.trim()] || x).split(',')).map((x) => x.trim()).filter(Boolean))];
 /** Engelse naam (kleine letters) → { naam, bevat, check } */
 export const VOEDSEL = new Map(tekst.trim().split('\n').flatMap((r) => {
   const [namen, naam, bevat, check] = r.split('|'), b = lijst(bevat), item = { naam, bevat: b, check: lijst(check).filter((x) => !b.includes(x)) };
