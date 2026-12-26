@@ -82,3 +82,8 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - `src/swaps.js` is een vaste lijst, gemaakt met AI. Een optie die zelf iets bevat wat niet mag, wordt niet getoond.
 - Hooguit drie verschillende ingrediënten per recept, en nooit als het allergeen in de naam van het gerecht staat.
 - De app haalt de vervangen woorden uit de tekst en scant de rest opnieuw. Blijft er iets over, dan valt het recept af.
+
+## Indeling en filters
+- `src/filter.js` verbetert de rubrieken van de receptensites met titel en ingrediënten. Sauzen, dips en marinades staan in een map binnen Diner (`onder` in `MOMENTEN`). Drankjes en zoete recepten staan niet onder Diner.
+- Vegetarisch betekent: geen vlees, vis, bouillon van vlees of vis, of gelatine in de ingrediënten.
+- De filters staan los van de allergiecontrole. Ze maken de lijst alleen korter.

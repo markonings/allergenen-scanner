@@ -6,6 +6,7 @@ import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
 import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
 import { zoekRecepten, zoektekst } from './recipe.js';
+import { SOORTEN, filter } from './filter.js';
 import { MOMENTEN, RECEPTTALEN, laadRecepten } from './recepten.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
@@ -381,12 +382,12 @@ const foto = (r, maat, px) => { const f = el('img'); f.src = r.maten ? `${r.foto
 
 function toonRecepten(eerste) {
   const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
-  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; }
+  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; gekozen = { soort: '', snel: false, zoek: '' }; }
   const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal) recepten = r; });
   if (!m) {
     klaarMetLaden.catch(() => {});
     const tegels = el('div', 'meals');
-    tegels.append(...MOMENTEN.map((x) => link(x.naam, `#recepten/${x.id}`, '')));
+    tegels.append(...MOMENTEN.filter((x) => !x.onder).map((x) => link(x.naam, `#recepten/${x.id}`, '')));
     vak.replaceChildren(el('h2', 'h2', 'Waar heb je zin in?'), tegels, el('p', 'dropped', receptTaal === 'nl' ? 'Recepten van Lekkere Maaltijd en MyCasa.' : 'Recepten van TheMealDB, in het Engels.'));
   } else if (!recepten) {
     const hier = location.hash, stand = el('p', 'pitch', 'Recepten ophalen. De eerste keer duurt dat even.');
@@ -402,30 +403,53 @@ function toonRecepten(eerste) {
   if (!eerste) vak.focus({ preventScroll: true });
 }
 
+let gekozen = { soort: '', snel: false, zoek: '' };
 function toonLijst(vak, m, id) {
   const { leeg, past, ruil, afgevallen } = zoek(m.id), r = [...past, ...ruil].find((x) => x.id === id);
   if (r) return toonRecept(vak, m, r);
-  const { ja, onzeker } = samenvatting(inst), eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length;
-  vak.replaceChildren(link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
+  const boven = MOMENTEN.find((x) => x.id === m.onder);
+  vak.replaceChildren(boven ? link(`Terug naar ${boven.naam.toLowerCase()}`, `#recepten/${boven.id}`, 'text-btn') : link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
   if (leeg) return vak.append(el('p', 'pitch', 'Je hebt nog niets gekozen om rekening mee te houden.'), link('Kies je allergieën', '#instellingen', 'text-btn'));
-  const lijst = ruilLijst ? ruil : past, ul = el('ul', 'dishes');
-  if (past.length || ruil.length) {
-    const keuze = el('div', 'pick');
-    keuze.append(...[[false, `Past zo (${past.length})`], [true, `Met vervanging (${ruil.length})`]].map(([aan, naam]) => {
-      const b = el('button', '', naam); b.type = 'button'; b.setAttribute('aria-pressed', String(ruilLijst === aan));
-      b.addEventListener('click', () => { ruilLijst = aan; getoond = PER_KEER; toonLijst(vak, m); vak.querySelector('.pick [aria-pressed=true]').focus({ preventScroll: true }); }); return b;
+  const alles = [...past, ...ruil], stand = el('p', 'pitch'), ul = el('ul', 'dishes'), meer = el('button', 'more-btn', 'Toon meer recepten'), balk = el('div', 'filters'), keuze = el('div', 'pick');
+  stand.setAttribute('role', 'status'); meer.type = 'button';
+  const knop = (naam, klik) => { const b = el('button', '', naam); b.type = 'button'; b.addEventListener('click', () => { klik(); getoond = PER_KEER; teken(); }); return b; };
+  const zo = knop('', () => { ruilLijst = false; }), met = knop('', () => { ruilLijst = true; });
+  keuze.append(zo, met);
+
+  // Alleen filters tonen waar in deze rubriek iets te kiezen valt.
+  const chips = SOORTEN.filter((x) => { const n = filter(alles, { soort: x.id }).length; return n && n < alles.length; }).map((x) => [knop(x.naam, () => { gekozen.soort = gekozen.soort === x.id ? '' : x.id; }), () => gekozen.soort === x.id]);
+  const snel = filter(alles, { snel: true }).length;
+  if (snel && snel < alles.length) chips.push([knop('Tot 30 minuten', () => { gekozen.snel = !gekozen.snel; }), () => gekozen.snel]);
+  const veld = el('input'); veld.type = 'search'; veld.placeholder = 'Zoek op naam of ingrediënt'; veld.setAttribute('aria-label', 'Zoek in de recepten'); veld.autocomplete = 'off'; veld.enterKeyHint = 'search'; veld.value = gekozen.zoek;
+  veld.addEventListener('input', () => { gekozen.zoek = veld.value; getoond = PER_KEER; teken(); });
+  balk.append(...chips.map(([b]) => b));
+
+  function teken() {
+    const a = filter(past, gekozen), b = filter(ruil, gekozen), lijst = ruilLijst ? b : a, { ja, onzeker } = samenvatting(inst);
+    zo.textContent = `Past zo (${a.length})`; met.textContent = `Met vervanging (${b.length})`;
+    zo.setAttribute('aria-pressed', String(!ruilLijst)); met.setAttribute('aria-pressed', String(ruilLijst));
+    for (const [knopje, aan] of chips) knopje.setAttribute('aria-pressed', String(aan()));
+    const eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length;
+    stand.textContent = lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilLijst ? 'waarin je iets moet vervangen vanwege' : 'zonder'} ${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.`
+      : a.length + b.length ? 'Hier staat niets. Kijk bij de andere knop.' : alles.length ? 'Niets gevonden. Zet een filter uit of zoek iets anders.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.';
+    ul.replaceChildren(...lijst.slice(0, getoond).map((x) => {
+      const li = el('li'), rij = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
+      t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
+      if (x.foto) rij.append(foto(x, 'small', 72));
+      rij.append(t); li.append(rij); return li;
     }));
-    vak.append(keuze);
+    meer.hidden = lijst.length <= getoond;
   }
-  ul.append(...lijst.slice(0, getoond).map((x) => {
-    const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
-    t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
-    if (x.foto) a.append(foto(x, 'small', 72));
-    a.append(t); li.append(a); return li;
-  }));
-  vak.append(el('p', 'pitch', lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilLijst ? 'waarin je iets moet vervangen' : 'zonder'}${ruilLijst ? ' vanwege ' : ' '}${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.` : past.length + ruil.length ? 'Hier staat niets. Kijk bij de andere knop.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.'), ul);
-  if (lijst.length > getoond) { const b = el('button', 'more-btn', 'Toon meer recepten'); b.type = 'button'; b.addEventListener('click', () => { const n = getoond; getoond += PER_KEER; toonLijst(vak, m); vak.querySelectorAll('.dishes a')[n]?.focus({ preventScroll: true }); }); vak.append(b); }
+  meer.addEventListener('click', () => { const n = getoond; getoond += PER_KEER; teken(); ul.children[n]?.firstChild.focus({ preventScroll: true }); });
+  for (const x of MOMENTEN.filter((y) => y.onder === m.id)) {
+    const z = zoek(x.id), n = z.past.length + z.ruil.length;
+    if (n) { const map = link('', `#recepten/${x.id}`, 'folder'); map.append(el('b', '', x.naam), el('span', '', `${n} ${n === 1 ? 'recept' : 'recepten'}`)); vak.append(map); }
+  }
+  if (alles.length > 8) vak.append(veld, ...(chips.length ? [balk] : []));
+  if (alles.length) vak.append(keuze);
+  vak.append(stand, ul, meer);
   if (afgevallen) vak.append(el('p', 'dropped', `${afgevallen} ${afgevallen === 1 ? 'recept past' : 'recepten passen'} niet bij je keuzes, of de app is er niet zeker van.`));
+  teken();
 }
 
 const hoofd = (t) => t.charAt(0).toUpperCase() + t.slice(1);

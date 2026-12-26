@@ -3,12 +3,14 @@
 import { VOEDSEL } from './foods.js';
 import { ontleed } from './eten.js';
 import { metrisch } from './metriek.js';
+import { deelIn } from './filter.js';
 
 const LETTERS = [...'abcdefghijklmnopqrstuvwyz'];
 const KAST = 'recepten-2', WEEK = 7 * 864e5;
 export const RECEPTTALEN = [{ code: 'nl', naam: 'Nederlands' }, { code: 'en', naam: 'Engels' }];
 
-export const MOMENTEN = [['ontbijt', 'Ontbijt'], ['lunch', 'Lunch'], ['diner', 'Diner'], ['bijgerecht', 'Bijgerecht'], ['soep', 'Soep en salade'], ['tussendoor', 'Tussendoor'], ['toetje', 'Toetje'], ['bakken', 'Bakken']].map(([id, naam]) => ({ id, naam }));
+/** `onder`: staat als map binnen een andere maaltijd, niet op het keuzescherm. */
+export const MOMENTEN = [['ontbijt', 'Ontbijt'], ['lunch', 'Lunch'], ['diner', 'Diner'], ['bijgerecht', 'Bijgerecht'], ['soep', 'Soep en salade'], ['tussendoor', 'Tussendoor'], ['toetje', 'Toetje'], ['bakken', 'Bakken'], ['saus', 'Sauzen en dips', 'diner'], ['drinken', 'Drinken']].map(([id, naam, onder = '']) => ({ id, naam, onder }));
 
 /** TheMealDB kent geen lunch of bakken; dat leiden we af uit categorie en naam. */
 export function momenten(cat, naam) {
@@ -61,7 +63,7 @@ const inTitel = (naam, uit) => {
   if (/\b\w*(?:broodje|sandwich|tosti|wrap|toast|quiche|bagel)\b/.test(n)) uit.add('lunch');
   return uit;
 };
-const RUBRIEK = { ontbijt: 'ontbijt', lunch: 'lunch', hoofdgerecht: 'diner', bbq: 'diner', bijgerecht: 'bijgerecht', saus_dip: 'bijgerecht', kruidenmengsel: 'bijgerecht', diversen: 'bijgerecht', salade: 'soep', soep: 'soep', voorgerecht: 'tussendoor', snack: 'tussendoor', borrelhapjes: 'tussendoor', tussendoortje: 'tussendoor', dranken: 'tussendoor', warme_dranken: 'tussendoor', koude_dranken: 'tussendoor', dessert: 'toetje', nagerecht: 'toetje', gebak: 'bakken', koek: 'bakken', brood_en_deegwaren: 'bakken' };
+const RUBRIEK = { ontbijt: 'ontbijt', lunch: 'lunch', hoofdgerecht: 'diner', bbq: 'diner', bijgerecht: 'bijgerecht', saus_dip: 'saus', kruidenmengsel: 'saus', diversen: 'bijgerecht', salade: 'soep', soep: 'soep', voorgerecht: 'tussendoor', snack: 'tussendoor', borrelhapjes: 'tussendoor', tussendoortje: 'tussendoor', dranken: 'drinken', warme_dranken: 'drinken', koude_dranken: 'drinken', dessert: 'toetje', nagerecht: 'toetje', gebak: 'bakken', koek: 'bakken', brood_en_deegwaren: 'bakken' };
 
 /** Een recept van mycasa.nl (Oma's wereld recepten). */
 export function zetMyCasa(r) {
@@ -127,10 +129,10 @@ async function uitKast(naam) { try { return await (await (await caches.open(KAST
 async function inKast(naam, items) { try { await (await caches.open(KAST)).put(`${naam}.json`, new Response(JSON.stringify({ datum: Date.now(), items }), { headers: { 'content-type': 'application/json' } })); } catch { /* dan halen we ze de volgende keer weer op */ } }
 
 async function laadBron(naam) {
-  const { zet: vorm, haal: ophalen } = BRONNEN[naam], oud = await uitKast(naam);
-  if (oud?.items?.length && Date.now() - oud.datum < WEEK) return oud.items.map(vorm);
-  try { const items = await ophalen(); if (!items.length) throw new Error('leeg'); await inKast(naam, items); return items.map(vorm); }
-  catch (e) { if (oud?.items?.length) return oud.items.map(vorm); throw e; }
+  const { zet: vorm, haal: ophalen } = BRONNEN[naam], oud = await uitKast(naam), maak = (items) => items.map((x) => { const r = vorm(x); r.momenten = deelIn(r); return r; });
+  if (oud?.items?.length && Date.now() - oud.datum < WEEK) return maak(oud.items);
+  try { const items = await ophalen(); if (!items.length) throw new Error('leeg'); await inKast(naam, items); return maak(items); }
+  catch (e) { if (oud?.items?.length) return maak(oud.items); throw e; }
 }
 
 const bezig = new Map();

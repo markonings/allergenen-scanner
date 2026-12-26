@@ -333,3 +333,13 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 
 .ingrs li.kop { display: block; padding-top: 18px; font-weight: 800; }
 #recipeLang { width: 100%; min-height: 52px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: 26px; background: var(--block-2); color: inherit; font: inherit; font-weight: 700; }
+
+/* ── Filters bij de recepten ── */
+#recipeView input[type=search] { width: 100%; min-height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: #fff; color: #1b0a3a; font: inherit; font-weight: 600; }
+#recipeView input[type=search]::placeholder { color: #5b4a7d; opacity: 1; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--brand-2); color: #fff; font-weight: 700; }
+.filters button[aria-pressed=true] { background: #fff; color: #1b0a3a; }
+.folder { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 20px; border-radius: 28px; background: var(--sun); color: #1b0a3a; text-decoration: none; }
+.folder:hover, .folder:active { border-radius: 14px; }
+.meals a:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 76px; }
