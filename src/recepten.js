@@ -4,9 +4,10 @@ import { VOEDSEL } from './foods.js';
 import { ontleed } from './eten.js';
 import { metrisch } from './metriek.js';
 import { deelIn } from './filter.js';
+import { kopieen, mistIets } from './kwaliteit.js';
 
 const LETTERS = [...'abcdefghijklmnopqrstuvwyz'];
-const KAST = 'recepten-2', WEEK = 7 * 864e5;
+const KAST = 'recepten-3', WEEK = 7 * 864e5;
 export const RECEPTTALEN = [{ code: 'nl', naam: 'Nederlands' }, { code: 'en', naam: 'Engels' }];
 
 /** `onder`: staat als map binnen een andere maaltijd, niet op het keuzescherm. */
@@ -39,7 +40,7 @@ export function zet(m) {
     ingredienten.push({ en, hoeveel: maat(metrisch(hoeveel)), ruw: hoeveel, naam: v ? v.naam : en, delen: v ? [{ en, ...v }] : [], bekend: !!v });
   }
   return {
-    id: `db-${m.idMeal}`, taal: 'en', naam: (m.strMeal || '').trim(), momenten: momenten(m.strCategory, m.strMeal || ''), ingredienten,
+    id: `db-${m.idMeal}`, taal: 'en', naam: (m.strMeal || '').trim(), land: m.strArea || m.strCountry || '', momenten: momenten(m.strCategory, m.strMeal || ''), ingredienten,
     stappen: metrisch(m.strInstructions || '').split(/\r?\n/).map((x) => x.replace(/^[\s▢•*-]+/, '').trim()).filter((x) => x && !/^(?:step\s*)?\d+[.):]?$/i.test(x)),
     foto: /^https:\/\/www\.themealdb\.com\/images\//.test(m.strMealThumb || '') ? m.strMealThumb : '', maten: true,
     bron: { naam: 'TheMealDB', url: `https://www.themealdb.com/meal/${encodeURIComponent(m.idMeal)}` }, origineel: https(m.strSource),
@@ -69,7 +70,7 @@ const RUBRIEK = { ontbijt: 'ontbijt', lunch: 'lunch', hoofdgerecht: 'diner', bbq
 export function zetMyCasa(r) {
   const naam = schoon(r.title || '').replace(/^Oma'?s\s*-\s*/i, '');
   return {
-    id: `mc-${r.id}`, taal: 'nl', naam, momenten: [...inTitel(naam, new Set((r.categories || []).map((c) => RUBRIEK[c]).filter(Boolean)))],
+    id: `mc-${r.id}`, taal: 'nl', naam, land: r.country || '', momenten: [...inTitel(naam, new Set((r.categories || []).map((c) => RUBRIEK[c]).filter(Boolean)))],
     ingredienten: (r.ingredients || '').split(/\r?\n/).map((t) => t.replace(/^\s*[-•▢]\s*/, '')).filter((t) => schoon(t)).map((t) => regel(t)),
     stappen: metrisch(r.instructions || '').split(/\r?\n/).map((t) => schoon(t).replace(/^(?:stap\s*)?\d+[.)]\s*/i, '').replace(/^[-•]\s*/, '').trim()).filter((t) => t && !/^[\d.\s-]+$/.test(t)),
     foto: /^\/api\/storage\/public-objects\/[\w./-]+$/.test(r.image_url || '') ? `https://mycasa.nl${r.image_url}` : '', minuten: r.prep_time_minutes || 0,
@@ -81,7 +82,7 @@ export function zetMyCasa(r) {
 export function zetMaaltijd(r) {
   const naam = schoon(r.titel || '').replace(/:.*$/, ''), uit = inTitel(naam, new Set([r.rubriek === 'Bijgerechten' ? 'bijgerecht' : 'diner']));
   return {
-    id: `lm-${r.id}`, taal: 'nl', naam, momenten: [...uit], porties: r.porties || 0, minuten: r.tijden?.totaal_min || 0, foto: '',
+    id: `lm-${r.id}`, taal: 'nl', naam, land: r.keuken || '', momenten: [...uit], porties: r.porties || 0, minuten: r.tijden?.totaal_min || 0, foto: '',
     ingredienten: (r.ingredienten || []).map((i) => { const h = [i.hoeveelheid, i.eenheid].filter(Boolean).join(' ').trim(); return h ? regel(i.naam || '', h) : regel(i.naam || ''); }),
     stappen: (r.stappen || []).map((s) => schoon([s.kop, s.tekst].filter(Boolean).join(': '))).filter(Boolean),
     bron: { naam: 'Lekkere Maaltijd', url: /^https:\/\/www\.lekkeremaaltijd\.nl\//.test(r.url || '') ? r.url : 'https://www.lekkeremaaltijd.nl/' },
@@ -101,11 +102,11 @@ const tegelijk = (rij, aantal, taak) => Promise.all(Array.from({ length: aantal 
 const VAK = 200;   // MyCasa geeft 50 recepten per keer; we lezen een paar stukken van 200 nummers naast elkaar
 const BRONNEN = {
   mealdb: {
-    zet, haal: async () => { const uit = []; await tegelijk([...LETTERS], 5, async (l) => { const d = await haal(`https://www.themealdb.com/api/json/v1/1/search.php?f=${l}`); if (Array.isArray(d.meals)) uit.push(...d.meals); }); return uit.map(kies(['idMeal', 'strMeal', 'strCategory', 'strInstructions', 'strMealThumb', 'strSource', ...Array.from({ length: 20 }, (_, i) => [`strIngredient${i + 1}`, `strMeasure${i + 1}`]).flat()])); },
+    zet, haal: async () => { const uit = []; await tegelijk([...LETTERS], 5, async (l) => { const d = await haal(`https://www.themealdb.com/api/json/v1/1/search.php?f=${l}`); if (Array.isArray(d.meals)) uit.push(...d.meals); }); return uit.map(kies(['idMeal', 'strMeal', 'strCategory', 'strInstructions', 'strMealThumb', 'strSource', 'strArea', 'strCountry', ...Array.from({ length: 20 }, (_, i) => [`strIngredient${i + 1}`, `strMeasure${i + 1}`]).flat()])); },
   },
-  maaltijd: { zet: zetMaaltijd, haal: async () => (await haal('https://www.lekkeremaaltijd.nl/api/recepten.json')).recepten.map(kies(['id', 'titel', 'url', 'rubriek', 'porties', 'tijden', 'ingredienten', 'stappen'])) },
+  maaltijd: { zet: zetMaaltijd, haal: async () => (await haal('https://www.lekkeremaaltijd.nl/api/recepten.json')).recepten.map(kies(['id', 'titel', 'url', 'rubriek', 'porties', 'tijden', 'keuken', 'ingredienten', 'stappen'])) },
   mycasa: {
-    zet: zetMyCasa,
+    zet: zetMyCasa, streng: true,
     haal: async () => {
       const uit = new Map(); let volgend = 0, klaar = false;
       await Promise.all(Array.from({ length: 4 }, async () => {
@@ -119,17 +120,23 @@ const BRONNEN = {
           }
         }
       }));
-      return [...uit.values()].map(kies(['id', 'title', 'categories', 'ingredients', 'instructions', 'image_url', 'prep_time_minutes']));
+      return [...uit.values()].map(kies(['id', 'title', 'categories', 'ingredients', 'instructions', 'image_url', 'prep_time_minutes', 'country']));
     },
   },
 };
 const PER_TAAL = { nl: ['maaltijd', 'mycasa'], en: ['mealdb'] };
 
 async function uitKast(naam) { try { return await (await (await caches.open(KAST)).match(`${naam}.json`))?.json() ?? null; } catch { return null; } }
-async function inKast(naam, items) { try { await (await caches.open(KAST)).put(`${naam}.json`, new Response(JSON.stringify({ datum: Date.now(), items }), { headers: { 'content-type': 'application/json' } })); } catch { /* dan halen we ze de volgende keer weer op */ } }
+async function inKast(naam, items) { try { await caches.delete('recepten-2'); await (await caches.open(KAST)).put(`${naam}.json`, new Response(JSON.stringify({ datum: Date.now(), items }), { headers: { 'content-type': 'application/json' } })); } catch { /* dan halen we ze de volgende keer weer op */ } }
+
+/** Zet ruwe gegevens om, laat onbetrouwbare recepten weg en deelt de rest in. */
+export function maakRecepten(items, vorm, streng = false) {
+  const alle = items.map(vorm), weg = streng ? kopieen(alle) : new Set();
+  return alle.filter((r) => !weg.has(r) && !mistIets(r)).map((r) => { r.momenten = deelIn(r); return r; });
+}
 
 async function laadBron(naam) {
-  const { zet: vorm, haal: ophalen } = BRONNEN[naam], oud = await uitKast(naam), maak = (items) => items.map((x) => { const r = vorm(x); r.momenten = deelIn(r); return r; });
+  const { zet: vorm, haal: ophalen, streng } = BRONNEN[naam], oud = await uitKast(naam), maak = (items) => maakRecepten(items, vorm, streng);
   if (oud?.items?.length && Date.now() - oud.datum < WEEK) return maak(oud.items);
   try { const items = await ophalen(); if (!items.length) throw new Error('leeg'); await inKast(naam, items); return maak(items); }
   catch (e) { if (oud?.items?.length) return maak(oud.items); throw e; }

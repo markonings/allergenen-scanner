@@ -6,7 +6,7 @@ import { scan, stopCamera } from './scan.js';
 import { startOffline } from './offline.js';
 import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
 import { zoekRecepten, zoektekst } from './recipe.js';
-import { SOORTEN, filter } from './filter.js';
+import { FILTERS, filter, tel } from './filter.js';
 import { MOMENTEN, RECEPTTALEN, laadRecepten } from './recepten.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
@@ -382,7 +382,7 @@ const foto = (r, maat, px) => { const f = el('img'); f.src = r.maten ? `${r.foto
 
 function toonRecepten(eerste) {
   const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
-  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; gekozen = { soort: '', snel: false, zoek: '' }; }
+  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; gekozen = { soort: gekozen.soort, zoek: '' }; }
   const taal = receptTaal, klaarMetLaden = laadRecepten(taal).then((r) => { if (taal === receptTaal) recepten = r; });
   if (!m) {
     klaarMetLaden.catch(() => {});
@@ -403,35 +403,51 @@ function toonRecepten(eerste) {
   if (!eerste) vak.focus({ preventScroll: true });
 }
 
-let gekozen = { soort: '', snel: false, zoek: '' };
+let gekozen = { zoek: '' };
 function toonLijst(vak, m, id) {
   const { leeg, past, ruil, afgevallen } = zoek(m.id), r = [...past, ...ruil].find((x) => x.id === id);
   if (r) return toonRecept(vak, m, r);
   const boven = MOMENTEN.find((x) => x.id === m.onder);
   vak.replaceChildren(boven ? link(`Terug naar ${boven.naam.toLowerCase()}`, `#recepten/${boven.id}`, 'text-btn') : link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
   if (leeg) return vak.append(el('p', 'pitch', 'Je hebt nog niets gekozen om rekening mee te houden.'), link('Kies je allergieën', '#instellingen', 'text-btn'));
-  const alles = [...past, ...ruil], stand = el('p', 'pitch'), ul = el('ul', 'dishes'), meer = el('button', 'more-btn', 'Toon meer recepten'), balk = el('div', 'filters'), keuze = el('div', 'pick');
+  const alles = [...past, ...ruil], stand = el('p', 'pitch'), ul = el('ul', 'dishes'), meer = el('button', 'more-btn', 'Toon meer recepten'), balk = el('div', 'filters'), keuze = el('div', 'pick'), mappen = [];
   stand.setAttribute('role', 'status'); meer.type = 'button';
   const knop = (naam, klik) => { const b = el('button', '', naam); b.type = 'button'; b.addEventListener('click', () => { klik(); getoond = PER_KEER; teken(); }); return b; };
   const zo = knop('', () => { ruilLijst = false; }), met = knop('', () => { ruilLijst = true; });
   keuze.append(zo, met);
 
-  // Alleen filters tonen waar in deze rubriek iets te kiezen valt.
-  const chips = SOORTEN.filter((x) => { const n = filter(alles, { soort: x.id }).length; return n && n < alles.length; }).map((x) => [knop(x.naam, () => { gekozen.soort = gekozen.soort === x.id ? '' : x.id; }), () => gekozen.soort === x.id]);
-  const snel = filter(alles, { snel: true }).length;
-  if (snel && snel < alles.length) chips.push([knop('Tot 30 minuten', () => { gekozen.snel = !gekozen.snel; }), () => gekozen.snel]);
+  // Keuzelijsten met aantallen. Een groep zonder keuzes in deze rubriek laten we weg.
+  const lijsten = FILTERS.filter((f) => gekozen[f.id] || Object.keys(tel(alles, {}, f.id)).length).map((f) => {
+    const vakje = el('label', 'filter'), s = el('select');
+    s.addEventListener('change', () => { gekozen[f.id] = s.value; getoond = PER_KEER; teken(); });
+    vakje.append(el('span', '', f.naam), s);
+    return { f, s, vakje };
+  });
+  const wis = knop('Wis filters', () => { gekozen = { zoek: '' }; veld.value = ''; });
+  wis.className = 'text-btn wis';
+  function vulLijsten() {
+    for (const { f, s, vakje } of lijsten) {
+      const n = tel(alles, gekozen, f.id), nu = gekozen[f.id] || '';
+      const optie = (id, naam) => { const o = el('option', '', naam); o.value = id; return o; };
+      s.replaceChildren(optie('', f.alles), ...f.opties.filter((o) => n[o.id] || o.id === nu).map((o) => optie(o.id, `${o.onder ? '– ' : ''}${o.naam} (${n[o.id] || 0})`)));
+      s.value = nu; vakje.classList.toggle('on', !!nu);
+    }
+    wis.hidden = !gekozen.zoek && !FILTERS.some((f) => gekozen[f.id]);
+  }
   const veld = el('input'); veld.type = 'search'; veld.placeholder = 'Zoek op naam of ingrediënt'; veld.setAttribute('aria-label', 'Zoek in de recepten'); veld.autocomplete = 'off'; veld.enterKeyHint = 'search'; veld.value = gekozen.zoek;
   veld.addEventListener('input', () => { gekozen.zoek = veld.value; getoond = PER_KEER; teken(); });
-  balk.append(...chips.map(([b]) => b));
+  balk.append(...lijsten.map((x) => x.vakje));
 
   function teken() {
-    const a = filter(past, gekozen), b = filter(ruil, gekozen), lijst = ruilLijst ? b : a, { ja, onzeker } = samenvatting(inst);
+    const a = filter(past, gekozen), b = filter(ruil, gekozen), ruilNu = ruilLijst ? b.length > 0 || !a.length : !a.length && b.length > 0, lijst = ruilNu ? b : a, { ja, onzeker } = samenvatting(inst);
     zo.textContent = `Past zo (${a.length})`; met.textContent = `Met vervanging (${b.length})`;
-    zo.setAttribute('aria-pressed', String(!ruilLijst)); met.setAttribute('aria-pressed', String(ruilLijst));
-    for (const [knopje, aan] of chips) knopje.setAttribute('aria-pressed', String(aan()));
+    zo.setAttribute('aria-pressed', String(!ruilNu)); met.setAttribute('aria-pressed', String(ruilNu));
+    zo.disabled = !a.length; met.disabled = !b.length;
+    vulLijsten();
+    for (const k of mappen) k.hidden = !wis.hidden;
     const eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length;
-    stand.textContent = lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilLijst ? 'waarin je iets moet vervangen vanwege' : 'zonder'} ${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.`
-      : a.length + b.length ? 'Hier staat niets. Kijk bij de andere knop.' : alles.length ? 'Niets gevonden. Zet een filter uit of zoek iets anders.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.';
+    stand.textContent = lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilNu ? 'waarin je iets moet vervangen vanwege' : 'zonder'} ${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.`
+      : alles.length ? 'Niets gevonden. Wis de filters of zoek iets anders.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.';
     ul.replaceChildren(...lijst.slice(0, getoond).map((x) => {
       const li = el('li'), rij = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
       t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
@@ -443,10 +459,10 @@ function toonLijst(vak, m, id) {
   meer.addEventListener('click', () => { const n = getoond; getoond += PER_KEER; teken(); ul.children[n]?.firstChild.focus({ preventScroll: true }); });
   for (const x of MOMENTEN.filter((y) => y.onder === m.id)) {
     const z = zoek(x.id), n = z.past.length + z.ruil.length;
-    if (n) { const map = link('', `#recepten/${x.id}`, 'folder'); map.append(el('b', '', x.naam), el('span', '', `${n} ${n === 1 ? 'recept' : 'recepten'}`)); vak.append(map); }
+    if (n) { const map = link('', `#recepten/${x.id}`, 'folder'); map.append(el('b', '', x.naam), el('span', '', `${n} ${n === 1 ? 'recept' : 'recepten'}`)); mappen.push(map); }
   }
-  if (alles.length > 8) vak.append(veld, ...(chips.length ? [balk] : []));
-  if (alles.length) vak.append(keuze);
+  vak.append(...mappen);
+  if (alles.length) vak.append(veld, balk, wis, keuze);
   vak.append(stand, ul, meer);
   if (afgevallen) vak.append(el('p', 'dropped', `${afgevallen} ${afgevallen === 1 ? 'recept past' : 'recepten passen'} niet bij je keuzes, of de app is er niet zeker van.`));
   teken();

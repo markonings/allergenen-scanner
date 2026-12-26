@@ -85,5 +85,11 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 
 ## Indeling en filters
 - `src/filter.js` verbetert de rubrieken van de receptensites met titel en ingrediënten. Sauzen, dips en marinades staan in een map binnen Diner (`onder` in `MOMENTEN`). Drankjes en zoete recepten staan niet onder Diner.
-- Vegetarisch betekent: geen vlees, vis, bouillon van vlees of vis, of gelatine in de ingrediënten.
+- Vegetarisch: geen vlees, vis, bouillon van vlees of vis, of gelatine in ingrediënten, titel of bereiding. Vegan: ook geen melk, ei of honing. Het blijft een inschatting uit de ingrediënten.
+- `src/keuken.js` bepaalt de keuken en het soort gerecht. De titel gaat voor het land dat de bron opgeeft.
 - De filters staan los van de allergiecontrole. Ze maken de lijst alleen korter.
+
+## Onbetrouwbare recepten
+- Bij MyCasa staat onder veel titels dezelfde ingevulde tekst. `src/kwaliteit.js` houdt recepten tegen die hun ingrediënten of bereiding delen met recepten met een andere titel.
+- Bij alle bronnen valt een recept af als de titel eten noemt dat niet in de ingrediënten staat.
+- Een verzonnen lijst die maar één keer voorkomt en bij de titel past, herkent de app niet.
