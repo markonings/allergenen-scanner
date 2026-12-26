@@ -454,6 +454,7 @@ function toonLijst(vak, m, id) {
     ul.replaceChildren(...lijst.slice(0, getoond).map((x) => {
       const li = el('li'), rij = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.flatMap((i) => (i.ruil || []).map((d) => d.naam)))];
       t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.filter((i) => !i.kop).length} ingrediënten`));
+      if (x.eigen) t.append(el('em', 'ai', 'AI-gegenereerd'));
       if (x.foto) rij.append(foto(x, 'small', 72));
       rij.append(t); li.append(rij); return li;
     }));
@@ -500,6 +501,7 @@ function toonRecept(vak, m, r) {
   if (r.foto) { const f = foto(r, 'medium', 350); f.className = 'dish-photo'; kaartje.append(f); }
   const kop = el('h2', '', r.naam); kop.lang = r.taal;
   const feit = [r.minuten ? `${r.minuten} minuten` : '', r.porties ? `${r.porties} ${r.eigen ? 'porties of stuks' : 'personen'}` : ''].filter(Boolean).join(', ');
+  if (r.eigen) kaartje.append(el('p', 'ai', 'AI-gegenereerd recept'));
   kaartje.append(kop); if (feit) kaartje.append(el('p', 'note', feit));
   kaartje.append(el('h3', 'gap', 'Ingrediënten'), ingr);
   if (ruil.length) {
@@ -520,7 +522,7 @@ function toonRecept(vak, m, r) {
   kaartje.append(el('h3', 'gap', 'Zo maak je het'));
   if (en) kaartje.append(buiten('Vertaal de stappen met Google', `https://translate.google.com/?${new URLSearchParams({ sl: 'en', tl: 'nl', op: 'translate', text: r.stappen.join('\n').slice(0, 4900) })}`, ''));
   kaartje.append(stap,
-    el('p', 'note end', r.eigen ? 'Dit recept is door AI geschreven en niet door een mens nagekookt. De app controleert de ingrediënten en de stappen, maar er kunnen fouten in staan. Lees altijd elk etiket. Bijna alles kan sporen bevatten.' : `De app controleert de ingrediënten en de stappen, maar het recept komt van ${r.bron.naam} en kan fouten bevatten. Vergelijk het met het origineel en lees altijd elk etiket. Bijna alles kan sporen bevatten.`),
+    el('p', 'note end', r.eigen ? 'Dit recept is door AI gegenereerd en niet door een mens nagekookt. De app controleert de ingrediënten en de stappen, maar er kunnen fouten in staan. Lees altijd elk etiket. Bijna alles kan sporen bevatten.' : `De app controleert de ingrediënten en de stappen, maar het recept komt van ${r.bron.naam} en kan fouten bevatten. Vergelijk het met het origineel en lees altijd elk etiket. Bijna alles kan sporen bevatten.`),
     ...(r.bron ? [buiten(`Bekijk op ${r.bron.naam}`, r.bron.url, '')] : []));
   if (r.origineel) kaartje.append(buiten('Bekijk het originele recept', r.origineel, ''));
   vak.replaceChildren(link(`Terug naar ${m.naam.toLowerCase()}`, `#recepten/${m.id}`, 'text-btn'), kaartje);

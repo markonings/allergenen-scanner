@@ -288,6 +288,8 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 .dishes b { display: block; font-size: 1.18rem; font-weight: 800; line-height: 1.25; }
 .dishes span { font-size: .95rem; font-weight: 500; }
 .dropped { padding: 0 4px; font-weight: 500; }
+.ai { display: table; margin: 6px 0 2px; padding: 3px 10px; border-radius: 99px; background: var(--sun); color: #1f0b45; font-size: .85rem; font-weight: 700; font-style: normal; line-height: 1.35; }
+.recipe .ai { margin: 0 0 12px; }
 .recipe { border-radius: 32px; padding: 24px 20px; }
 .recipe h2 { margin-bottom: 6px; font-family: var(--display); font-size: clamp(1.8rem, 9vw, 2.4rem); font-weight: 900; font-stretch: 82%; letter-spacing: -.02em; line-height: 1.02; overflow-wrap: anywhere; }
 .ingrs { margin-top: 8px; }
