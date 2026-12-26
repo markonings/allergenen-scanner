@@ -1,8 +1,8 @@
 // Gemaakt door scripts/sw.mjs. Niet met de hand aanpassen.
-const CACHE = 'allergenen-fc6222d654d5';
+const CACHE = 'allergenen-6ff5cc42044f';
 const BESTANDEN = {
   "index.html": "7587f68b9f3a95bae66158d0afbe66f4d3b0b9b34368d4eeb713c15214640ef6",
-  "style.css": "684efe76771529e42a76b37d0d8ca3b1d3aa1298a5b86c5f5be85c5e6677ba70",
+  "style.css": "b378396fec71eb52b627d5c9eec9aab2b328ea62dc5d11148c8e29cd1e580879",
   "manifest.webmanifest": "7fe9025938d86fbe5cd96b50005434d6acbcc88060ba1540b8b427793ba660f3",
   "icon.svg": "162a963aa251bc3287e3e732a825481c7cca29763024473dbf0fc3830545af53",
   "icon-512.png": "a469e374d1837d2654f9ca2a6375f3d42371fb0b803c8ed44985ecdde619ad6d",

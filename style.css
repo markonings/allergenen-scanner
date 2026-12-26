@@ -288,11 +288,11 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 .dishes b { display: block; font-size: 1.18rem; font-weight: 800; line-height: 1.25; }
 .dishes b + span { font-size: .95rem; font-weight: 500; }
 .dropped { padding: 0 4px; font-weight: 500; }
-.ai { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-left: .35em; border-radius: 50%; background: #5a1fc8; vertical-align: -.25em; }
+/* Paars sterretje ✦ in superscript, getekend zodat het op elke telefoon gelijk is. */
+.ai { display: inline-block; width: .74em; height: .74em; margin-left: .12em; position: relative; top: -.22em; background: #5a1fc8; clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); }
 .vast { white-space: nowrap; }
-/* Gouden ster ✦, getekend zodat hij op elke telefoon gelijk is. */
-.ai::before { content: ""; width: .85em; height: .85em; background: var(--sun); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
-.recipe h2 .ai { font-size: .72em; vertical-align: -.08em; }
+.recipe h2 .ai { font-size: .66em; top: -.38em; }
+@media (prefers-color-scheme: dark) { .recipe h2 .ai { background: #c9b2ff; } }
 .recipe { border-radius: 32px; padding: 24px 20px; }
 .recipe h2 { margin-bottom: 6px; font-family: var(--display); font-size: clamp(1.8rem, 9vw, 2.4rem); font-weight: 900; font-stretch: 82%; letter-spacing: -.02em; line-height: 1.02; overflow-wrap: anywhere; }
 .ingrs { margin-top: 8px; }
