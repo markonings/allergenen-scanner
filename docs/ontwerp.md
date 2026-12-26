@@ -74,3 +74,8 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - Ook de titel, de hoeveelheden en de bereiding gaan door de scanner. Dat vangt recepten waarvan de ingrediëntenlijst niet volledig is, zoals boter die pas in een stap opduikt.
 - De app haalt alle recepten in een keer op en bewaart ze een week. Allergieën gaan niet naar TheMealDB.
 - "Mag wel / Niet zeker / Mag niet" in plaats van "Nee / Niet zeker / Ja": "ja" kon ook "ja, dat mag" betekenen.
+
+## Vervangingen
+- `src/swaps.js` is een vaste lijst, gemaakt met AI. Een optie die zelf iets bevat wat niet mag, wordt niet getoond.
+- Hooguit drie verschillende ingrediënten per recept, en nooit als het allergeen in de naam van het gerecht staat.
+- De app haalt de vervangen woorden uit de tekst en scant de rest opnieuw. Blijft er iets over, dan valt het recept af.

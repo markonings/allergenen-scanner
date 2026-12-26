@@ -369,14 +369,16 @@ $('reset').addEventListener('click', () => {
 
 /* ── Recepten van TheMealDB: #recepten, #recepten/lunch, #recepten/lunch/52772 ── */
 const PER_KEER = 30;
-let recepten = null, getoond = PER_KEER, vorigMoment = '';
+let recepten = null, getoond = PER_KEER, vorigMoment = '', ruilLijst = false, gevonden = {};
+/** Zoeken kost op een telefoon even tijd, dus bewaren we de laatste uitkomst. */
+const zoek = (moment) => { const sleutel = moment + JSON.stringify(inst); if (gevonden.sleutel !== sleutel) gevonden = { sleutel, ...zoekRecepten(recepten, inst, moment) }; return gevonden; };
 const link = (tekst, href, cls) => { const a = el('a', cls, tekst); a.href = href; return a; };
 const buiten = (tekst, href, cls) => { const a = link(tekst, href, cls); a.target = '_blank'; a.rel = 'noopener'; return a; };
 const foto = (r, maat, px) => { const f = el('img'); f.src = `${r.foto}/${maat}`; f.alt = ''; f.width = px; f.height = px; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer'; f.onerror = () => f.remove(); return f; };
 
 function toonRecepten(eerste) {
   const [, moment, id] = location.hash.split('/'), m = MOMENTEN.find((x) => x.id === moment), vak = $('recipeView');
-  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; }
+  if (moment !== vorigMoment) { getoond = PER_KEER; vorigMoment = moment; ruilLijst = false; }
   const klaarMetLaden = laadRecepten().then((r) => { recepten = r; });
   if (!m) {
     klaarMetLaden.catch(() => {});
@@ -398,34 +400,63 @@ function toonRecepten(eerste) {
 }
 
 function toonLijst(vak, m, id) {
-  const { leeg, past, afgevallen } = zoekRecepten(recepten, inst, m.id), r = past.find((x) => x.id === id);
+  const { leeg, past, ruil, afgevallen } = zoek(m.id), r = [...past, ...ruil].find((x) => x.id === id);
   if (r) return toonRecept(vak, m, r);
   const { ja, onzeker } = samenvatting(inst), eerst = (ja.length ? ja : onzeker).slice(0, 4).map((n) => n.toLowerCase()), over = ja.length + onzeker.length - eerst.length;
   vak.replaceChildren(link('Andere maaltijd', '#recepten', 'text-btn'), el('h2', 'h2', m.naam));
   if (leeg) return vak.append(el('p', 'pitch', 'Je hebt nog niets gekozen om rekening mee te houden.'), link('Kies je allergieën', '#instellingen', 'text-btn'));
-  const ul = el('ul', 'dishes');
-  ul.append(...past.slice(0, getoond).map((x) => {
-    const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length;
-    t.append(el('b', '', x.naam), el('span', '', n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.length} ingrediënten`));
+  const lijst = ruilLijst ? ruil : past, ul = el('ul', 'dishes');
+  if (past.length || ruil.length) {
+    const keuze = el('div', 'pick');
+    keuze.append(...[[false, `Past zo (${past.length})`], [true, `Met vervanging (${ruil.length})`]].map(([aan, naam]) => {
+      const b = el('button', '', naam); b.type = 'button'; b.setAttribute('aria-pressed', String(ruilLijst === aan));
+      b.addEventListener('click', () => { ruilLijst = aan; getoond = PER_KEER; toonLijst(vak, m); vak.querySelector('.pick [aria-pressed=true]').focus({ preventScroll: true }); }); return b;
+    }));
+    vak.append(keuze);
+  }
+  ul.append(...lijst.slice(0, getoond).map((x) => {
+    const li = el('li'), a = link('', `#recepten/${m.id}/${x.id}`, ''), t = el('div'), n = x.ingredienten.filter((i) => i.check.length).length, weg = [...new Set(x.ingredienten.filter((i) => i.ruil).map((i) => i.naam))];
+    t.append(el('b', '', x.naam), el('span', '', weg.length ? `Vervang: ${weg.join(', ')}` : n ? `${n} ${n === 1 ? 'etiket' : 'etiketten'} extra nalezen` : `${x.ingredienten.length} ingrediënten`));
     if (x.foto) a.append(foto(x, 'small', 72));
     a.append(t); li.append(a); return li;
   }));
-  vak.append(el('p', 'pitch', past.length ? `${past.length} ${past.length === 1 ? 'recept' : 'recepten'} zonder ${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.` : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.'), ul);
-  if (past.length > getoond) { const b = el('button', 'more-btn', 'Toon meer recepten'); b.type = 'button'; b.addEventListener('click', () => { const n = getoond; getoond += PER_KEER; toonLijst(vak, m); vak.querySelectorAll('.dishes a')[n]?.focus({ preventScroll: true }); }); vak.append(b); }
+  vak.append(el('p', 'pitch', lijst.length ? `${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} ${ruilLijst ? 'waarin je iets moet vervangen' : 'zonder'}${ruilLijst ? ' vanwege ' : ' '}${eerst.join(', ')}${over ? ` en ${over} andere ${over === 1 ? 'keuze' : 'keuzes'}` : ''}. Lees altijd de etiketten na.` : past.length + ruil.length ? 'Hier staat niets. Kijk bij de andere knop.' : 'Geen recept past bij al je keuzes. Probeer een andere maaltijd.'), ul);
+  if (lijst.length > getoond) { const b = el('button', 'more-btn', 'Toon meer recepten'); b.type = 'button'; b.addEventListener('click', () => { const n = getoond; getoond += PER_KEER; toonLijst(vak, m); vak.querySelectorAll('.dishes a')[n]?.focus({ preventScroll: true }); }); vak.append(b); }
   if (afgevallen) vak.append(el('p', 'dropped', `${afgevallen} ${afgevallen === 1 ? 'recept past' : 'recepten passen'} niet bij je keuzes, of de app is er niet zeker van.`));
 }
 
+const hoofd = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Markeert in een stap de woorden die je moet vervangen. */
+function streep(t, woorden) {
+  const plek = [];
+  for (const w of woorden) for (const x of t.matchAll(w)) plek.push([x.index, x.index + x[0].length]);
+  plek.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const uit = []; let i = 0;
+  for (const [a, b] of plek) { if (a < i) continue; uit.push(t.slice(i, a), el('mark', '', t.slice(a, b))); i = b; }
+  return [...uit, t.slice(i)];
+}
+
 function toonRecept(vak, m, r) {
-  const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length);
+  const kaartje = el('article', 'info recipe'), ingr = el('ul', 'ingrs'), stap = el('ol', 'steps'), lezen = r.ingredienten.filter((i) => i.check.length), ruil = [...new Map(r.ingredienten.filter((i) => i.ruil).map((i) => [i.en.toLowerCase(), i])).values()];
   ingr.append(...r.ingredienten.map((i) => {
     const li = el('li'), t = el('span', '', i.naam);
     if (i.en.toLowerCase() !== i.naam.toLowerCase()) { const s = el('small', '', i.en); s.lang = 'en'; t.append(s); }
+    if (i.ruil) { li.className = 'swap'; t.append(el('strong', '', `Vervang door ${i.ruil[0].naam}`)); }
     li.append(el('b', '', i.hoeveel), t); return li;
   }));
-  stap.lang = 'en'; stap.append(...r.stappen.map((t) => el('li', '', t)));
+  stap.lang = 'en'; stap.append(...r.stappen.map((t) => { const li = el('li'), zin = el('div'); zin.append(...streep(t, r.vervangen)); li.append(zin); return li; }));
   if (r.foto) { const f = foto(r, 'medium', 350); f.className = 'dish-photo'; kaartje.append(f); }
   const kop = el('h2', '', r.naam); kop.lang = 'en';
   kaartje.append(kop, el('h3', 'gap', 'Ingrediënten'), ingr);
+  if (ruil.length) {
+    const vak2 = el('section', 'labels swaps');
+    vak2.append(el('h3', '', 'Dit moet je vervangen'), ...ruil.map((i) => {
+      const d = el('div'), ul = el('ul', 'read');
+      ul.append(...i.ruil.map((o) => { const li = el('li'); li.append(el('b', '', hoofd(o.naam)), el('span', '', hoofd(o.tip))); if (o.check.length) li.append(el('span', 'can', `Lees het etiket. Kan bevatten: ${o.check.join(', ')}`)); return li; }));
+      d.append(el('h4', '', `${hoofd(i.naam)} (${i.en})`), ul); return d;
+    }), el('p', '', 'In de stappen hieronder staat nog het oude ingrediënt. Het is daar gemarkeerd.'));
+    kaartje.append(vak2);
+  }
   if (lezen.length) {
     const ul = el('ul', 'read'), geel = el('section', 'labels');
     ul.append(...lezen.map((i) => { const li = el('li'); li.append(el('b', '', `${i.naam} (${i.en})`), el('span', '', `Kan bevatten: ${i.check.join(', ')}`)); return li; }));

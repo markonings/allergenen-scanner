@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { VOEDSEL } from '../src/foods.js';
 import { zet, momenten, laadRecepten } from '../src/mealdb.js';
 import { zoekRecepten, pas } from '../src/recipe.js';
+import { VERVANGINGEN } from '../src/swaps.js';
 import { zoekAllergenen } from '../src/check.js';
 import { ALLERGENEN } from '../src/rules.js';
 import { STANDAARD } from '../src/settings.js';
@@ -62,7 +63,7 @@ test('stappen: losse nummers weg, vreemde adressen geweigerd', () => {
 test('beginstand en lege keuze', () => {
   const lijst = [maal(['Beef', 'Rice']), maal(['Beef', 'Milk'])];
   const z = zoekRecepten(lijst, STANDAARD, 'diner');
-  assert.equal(z.past.length, 1); assert.equal(z.afgevallen, 1); assert.equal(zoekRecepten(lijst, inst({}), 'diner').leeg, true);
+  assert.equal(z.past.length, 1); assert.equal(z.ruil.length, 1); assert.equal(zoekRecepten(lijst, inst({}), 'diner').leeg, true);
 });
 test('ophalen: fout geeft een melding en daarna kan het opnieuw', async () => {
   const echt = globalThis.fetch;
@@ -72,4 +73,38 @@ test('ophalen: fout geeft een melding en daarna kan het opnieuw', async () => {
     globalThis.fetch = async (u) => new Response(JSON.stringify({ meals: String(u).endsWith('f=b') ? [{ idMeal: '7', strMeal: 'Beef', strCategory: 'Beef', strInstructions: 'Fry.', strIngredient1: 'Beef' }] : null }));
     assert.equal((await laadRecepten())[0].id, '7');
   } finally { globalThis.fetch = echt; }
+});
+
+test('vervangingen: bestaande namen en allergenen, en eerlijk over wat erin zit', () => {
+  const ids = new Set(ALLERGENEN.map((a) => a.id)), namen = new Set([...VOEDSEL.values()].map((v) => v.naam));
+  for (const [k, v] of VERVANGINGEN) {
+    assert.ok(k[0] === '=' ? VOEDSEL.has(k.slice(1)) : namen.has(k), k);
+    for (const o of v.opties) {
+      for (const a of [...o.bevat, ...o.check]) assert.ok(ids.has(a), `${k}: ${a}`);
+      for (const h of zoekAllergenen(o.naam)) assert.ok(o.bevat.includes(h.id) || o.check.includes(h.id), `${k}: ${o.naam} mist ${h.id}`);
+    }
+  }
+});
+const ruil = (ingr, stappen, i, extra) => pas(maal(ingr, stappen, extra), i, true);
+test('vervangen: alleen opties die zelf mogen', () => {
+  const r = ruil(['Beef', 'Milk'], 'Add the milk.', inst({ melk: 'ja', gluten: 'ja' }));
+  assert.deepEqual(r.ingredienten[1].ruil.map((o) => o.naam), ['rijstdrank', 'kokosmelk, verdund met water']);
+  assert.equal(pas(maal(['Beef', 'Milk'], 'Add the milk.'), inst({ melk: 'ja' })), null);
+  assert.deepEqual(ruil(['Butter'], 'Melt the butter.', inst({ melk: 'ja', soja: 'ja', erwt: 'onzeker' })).ingredienten[0].ruil[0].check, ['Melk', 'Soja', 'Erwt?']);
+});
+test('vervangen: wat alleen in de bereiding staat is niet afgedekt', () => {
+  const m = inst({ melk: 'ja' });
+  assert.ok(ruil(['Butter'], 'Cream the butter and sugar.', m));
+  assert.equal(ruil(['Butter'], 'Melt the butter, add parmesan.', m), null);
+  assert.equal(ruil(['Double Cream'], 'Whip the cream. Serve with ice cream.', m), null);
+  assert.equal(ruil(['Beef'], 'Cream the butter.', m), null);
+});
+test('vervangen: niet als het gerecht erom draait, en hooguit drie', () => {
+  const m = inst({ melk: 'ja' });
+  assert.equal(ruil(['Cheese'], 'Bake it.', m, { strMeal: 'Cheese pie' }), null);
+  assert.equal(ruil(['Butter', 'Milk', 'Cheese', 'Yogurt'], 'Mix it.', m), null);
+});
+test('zoeken scheidt wat zo past van wat vervanging nodig heeft', () => {
+  const z = zoekRecepten([maal(['Beef']), maal(['Beef', 'Milk']), maal(['Mystery'])], STANDAARD, 'diner');
+  assert.deepEqual([z.past.length, z.ruil.length, z.afgevallen], [1, 1, 1]);
 });

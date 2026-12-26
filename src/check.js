@@ -36,7 +36,7 @@ const zoek = (regel, tekst) => {
 };
 
 /** Allergenen die letterlijk in een korte tekst staan. */
-export const zoekAllergenen = (tekst) => REGELS.map((r) => ({ id: r.id, woord: zoek(r, normaal(tekst)) })).filter((t) => t.woord);
+export const zoekAllergenen = (tekst) => { const n = normaal(tekst); return REGELS.map((r) => ({ id: r.id, woord: zoek(r, n) })).filter((t) => t.woord); };
 
 // "Kan sporen van X bevatten" en varianten, tot het einde van de zin. Stopt ook bij een haakje:
 // liever een spoor te streng beoordelen dan een ingrediënt te soepel.

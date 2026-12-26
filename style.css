@@ -319,3 +319,14 @@ html:has(body.settings) { scroll-padding-bottom: 190px; }
 .more-btn { min-height: 56px; border: 0; border-radius: 99px; background: var(--brand-2); color: #fff; font-weight: 700; }
 /* "Mag niet" is rood, zodat het niet als toestemming leest */
 .seg input[value=ja]:checked + span { background: #c81e0f; color: #fff; }
+
+/* ── Vervangingen ── */
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pick button { min-height: 52px; padding: 6px 10px; border: 0; border-radius: 26px; background: var(--brand-2); color: #fff; font-weight: 700; }
+.pick button[aria-pressed=true] { background: #ffd84a; color: #1b0a3a; }
+.swap small { text-decoration: line-through; }
+.swap strong { display: block; margin-top: 4px; }
+.swaps h4 { margin: 16px 0 6px; font-size: 1rem; }
+.swaps .can { display: block; margin-top: 2px; font-weight: 700; }
+.swaps > p { margin-top: 14px; }
+.steps mark { padding: 0 4px; border-radius: 6px; background: #ffd84a; color: #1b0a3a; font-weight: 700; }
