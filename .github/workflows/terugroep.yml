@@ -1,5 +1,5 @@
 name: Terugroepacties
-# Haalt elke dag de voedselwaarschuwingen van de NVWA op. Mislukt het, dan mailt GitHub de eigenaar.
+# Haalt twee keer per dag de voedselwaarschuwingen van de NVWA op. Mislukt het, dan mailt GitHub de eigenaar.
 on:
   schedule:
     - cron: '17 5,16 * * *'
