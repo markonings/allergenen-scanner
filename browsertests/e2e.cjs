@@ -1,0 +1,33 @@
+const {chromium}=require('playwright');const fs=require('fs');const live=JSON.parse(fs.readFileSync(__dirname+'/producten.json'));
+const assert=require('assert');const nut=Object.values(live).find(p=>p&&p.code==='3017620422003')||null;
+(async()=>{
+ const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+process.cwd()+'/camera.y4m']});
+ const run=async(scheme,w)=>{
+ const c=await b.newContext({viewport:{width:w,height:844},deviceScaleFactor:1,colorScheme:scheme,permissions:['camera']});await c.addInitScript(()=>{localStorage.setItem('allergenen-waarschuwing-1','ja');localStorage.setItem('allergenen-klaar-1','ja')});const p=await c.newPage();const err=[];
+ p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
+ let mode='ok';const asked=[];
+ await c.route('https://images.openfoodfacts.org/**',r=>r.abort());
+ await c.route('https://world.openfoodfacts.org/**',async r=>{const k=r.request().url().match(/product\/(\d+)/)[1];asked.push(k);
+  if(mode==='down')return r.abort();if(mode==='slow')await new Promise(x=>setTimeout(x,1200));
+  const q=live[k]||(k==='3017620422003'?{product_name:'Nutella',ingredients_text_nl:'Suiker, palmolie, HAZELNOTEN 13%, magere cacao, magere _MELKPOEDER_, emulgatoren: lecithinen [SOJA], vanilline.',known_ingredients_n:8,unknown_ingredients_n:0,allergens_tags:['en:milk'],last_modified_t:1795085841}:null);
+  r.fulfill({status:q?200:404,headers:{'access-control-allow-origin':'*'},json:q?{status:1,product:q}:{status:0}}).catch(()=>{})});
+ const shot=n=>p.screenshot({path:`s-${scheme}-${w}-${n}.png`});const T=()=>p.locator('.v-title').innerText();
+ const typ=async k=>{await p.fill('#code',k);await p.click('.pill');};
+ await p.goto('http://localhost:8766/#scan');await p.waitForTimeout(1200);await shot('start');
+ await p.click('#scanBtn');await p.waitForTimeout(250);await p.waitForSelector('.v-rood',{timeout:15000});assert.equal(asked[0],'3017620422003');assert(await p.locator('#camera').isHidden());await p.waitForTimeout(500);await shot('rood');
+ await typ('123');assert(await p.locator('#error').isVisible());
+ await typ('5411188110835');await p.waitForSelector('.v-letop');await p.waitForTimeout(500);await shot('letop');
+ await typ('2000000000008');await p.waitForSelector('.v-onbekend');await p.waitForTimeout(500);await shot('onbekend');assert(!asked.includes('2000000000008'));await typ('87654325');await p.waitForSelector('text=Zoek de ingrediënten met Google');
+ const ny=Object.entries(live).find(([k,v])=>v&&v.product_name==='Yeast Extract')[0];
+ await typ(ny);await p.waitForSelector('.v-niets');await p.waitForTimeout(500);await shot('niets');
+ mode='down';await typ(ny);await p.waitForSelector('#error:not([hidden])');assert(await p.locator('#result').isHidden());assert(/verbinding/.test(await p.innerText('#error')));
+ mode='slow';await typ('3017620422003');await p.waitForTimeout(100);mode='ok';await typ(ny);await p.waitForTimeout(1600);assert.equal(await T(),'Niets gevonden');
+ await p.click('#tabSet');await p.waitForTimeout(400);await shot('set');await p.screenshot({path:`s-${scheme}-${w}-setfull.png`,fullPage:true});
+ assert(await p.locator('details[data-groep=fruit]').evaluate(e=>!e.open));await p.click('details[data-groep=fruit] summary');await p.check('input[name=a-aardbei][value=ja]',{force:true});assert.equal(await p.innerText('details[data-groep=fruit] .count'),'1 gekozen');await p.screenshot({path:'s-'+scheme+'-'+w+'-fruit.png',fullPage:true});await p.check('input[name=a-aardbei][value=nee]',{force:true});await p.click('details[data-groep=granen] summary');await p.check('input[name=a-gluten][value=ja]',{force:true});await p.fill('#own','kiwi');
+ await p.click('#tabScan');await p.waitForTimeout(200);assert.equal(await T(),'Niet geven');
+ await p.reload();assert(/Gluten/.test(await p.innerText('#checks'))&&/kiwi/.test(await p.innerText('#checks')));
+ p.on('dialog',d=>d.accept());await p.click('#tabSet');await p.click('#reset');assert(!/Gluten/.test(await p.locator('#checks').textContent()));
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+ console.log(scheme,w,'ok',[...new Set(err)]);};
+ await Promise.all([run('light',390),run('dark',320)]);await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});

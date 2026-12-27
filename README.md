@@ -22,6 +22,8 @@ Webapp voor op je telefoon: scan een streepjescode en zie of er iets in zit dat 
 ```bash
 npm start   # http://localhost:8766
 npm test
+npm run browser   # browsertests; schermafbeeldingen komen in browsertests/uit
+npm run live      # telt de recepten op de live site
 ```
 
 De camera werkt alleen via `localhost` of `https`.
@@ -39,6 +41,7 @@ De app zet zichzelf klaar voor offline gebruik (`sw.js`). Gerecht en Instellinge
 - `src/recepten.js`, `src/foods.js`, `src/eten.js`, `src/metriek.js`, `src/filter.js`, `src/keuken.js`, `src/kwaliteit.js`, `src/recipe.js`, `src/swaps.js`: recepten ophalen, hun ingrediënten koppelen aan allergenen, het filter en de vervangingen
 - `src/settings.js`, `src/api.js`, `src/scan.js`, `src/app.js`: opslag, productdatabase, camera, scherm
 - `vendor/zxing/`: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT)
+- `browsertests/`: tests in een echte browser (Playwright). `producten.json` komt van Open Food Facts (ODbL)
 - `docs/ontwerp.md`: keuzes en grenzen
 
 Lettertypen: Anybody en Hanken Grotesk (SIL Open Font License).
