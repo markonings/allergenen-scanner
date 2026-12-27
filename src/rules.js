@@ -4,7 +4,13 @@
 
 const plant = '(?:kokos(?:noot)?|coco(?:nut)?|amandel|almond|mandel|haver|oat|hafer|rijst|rice|reis|soja|soya?|noten|nut|hennep|hemp|cashew|hazelnoot|hazelnut|haselnuss|erwten|pea)';
 
+// Koppelteken direct aan het woord of een spatie. " - " scheidt twee ingrediënten.
+const VAST = '(?:-\\s*|\\s*)';
+
 const MELK = [
+  '\\b(?:koffie|kook|bak|klop|slag)room\\w*', '\\broom(?:saus|poeder|ijs)\\w*', '\\bcreme(?:poeder|pulver)\\w*', '\\bwitte\\s+choco\\w*', '\\bwhite\\s+choco\\w*', '\\bchocolat\\s+blanc\\b', '\\bweisse[rn]?\\s+(?:schoko|kuvert)\\w*', '\\bchocolate\\s+blanco\\b', '\\bcioccolato\\s+bianco\\b',
+  '\\bbechamel\\w*', '\\bwrongel\\w*', '\\bcurds?\\b', '\\bschmand\\w*', '\\w*topfen\\b', '\\bsmetana\\b', '\\bla[ck]tosa\\b', '\\blatticell\\w*', '\\blattich[ei]\\b', '\\blactoprot\\w*', '\\blactees?\\b', '\\b(?:vanille|chocolade)?vla\\b', '\\bayran\\b', '\\blabneh?\\b', '\\blassi\\b', '\\bweipoeder\\w*',
+  '\\braclette\\w*', '\\bhavarti\\b', '\\bcomte\\b', '\\breblochon\\b', '\\btilsit\\w*', '\\bleerdammer\\b', '\\bmaasdam\\w*', '\\bold\\s+amsterdam\\b',
   '\\bparmezaan\\w*', '\\bburrata\\b', '\\bhall?oumi\\b', '\\bpaneer\\b', '\\bmanchego\\b', '\\bprovolone\\b', '\\btaleggio\\b', '\\bstilton\\b', '\\broquefort\\b', '\\bmonchou\\b', '\\bboursin\\b', '\\btzatziki\\b',
   '\\w*melk\\w*', '\\w*milk\\w*', '\\w*milch\\w*', '\\blaits?\\b', '\\blaiti\\w*', '\\bleche\\w*', '\\blatte\\w*', '\\blacte[oa]s?\\b', 'lattiero\\w*',
   '\\w*zuivel\\w*', '\\bdairy\\b', '\\bwei(?:poeder|eiwit\\w*|prote\\w*|permeaat|concentraat|producten?)?\\b', '\\bwhey\\w*', '\\w*molke\\w*', 'lactoserum', 'petit[\\s-]lait', 'babeurre', '\\bsuero\\b', '\\bsiero\\b',
@@ -15,8 +21,8 @@ const MELK = [
   '\\byog\\w*', '\\bjog\\w*', 'yaourt\\w*', '\\bkwark\\w*', '\\bquark\\w*', '\\bskyr\\b', '\\bke[fp]h?ir\\b',
 ];
 const MELK_NIET = [
-  `\\b${plant}[\\s-]*(?:melk|milk|milch|drink|cream|room|boter|butter)\\b(?!\\s*(?:choc|schok|powder|poeder|pulver))`,
-  '\\b(?:cacao|kakao|cocoa|shea|karite|mango|pinda|peanut|erdnuss|appel|apple)[\\s-]*(?:boter|butter)\\b', 'pindakaas',
+  `\\b${plant}${VAST}(?:melk|milk|milch|drink|cream|room|boter|butter)\\b(?!\\s*(?:choc|schok|powder|poeder|pulver))`,
+  `\\b(?:cacao|kakao|cocoa|shea|karite|mango|pinda|peanut|erdnuss|appel|apple)${VAST}(?:boter|butter)\\b`, '\\bbean\\s+curd\\w*', 'pindakaas',
   '\\bbeurre\\s+(?:de\\s+|d.\\s*)(?:cacao|karite|cacahuetes?)', '\\bburro\\s+di\\s+(?:cacao|karite|arachidi)', '\\bmantequilla\\s+de\\s+(?:cacao|cacahuetes?)',
   '\\blaits?\\s+(?:de\\s+|d.\\s*)(?:coco|amandes?|avoine|soja|riz)\\b', '\\bleche\\s+de\\s+(?:coco|almendras?|avena|soja|arroz)\\b', '\\blatte\\s+di\\s+(?:cocco|mandorl[ae]|avena|soia|riso)\\b',
   '\\bcremes?\\s+de\\s+(?:coco|cassis|tartre)\\b', '\\bnata\\s+de\\s+coco\\b', '\\bcream\\s+of\\s+tartar\\b', '\\bcreamed\\s+coconut\\b',
@@ -41,9 +47,9 @@ export const ALLERGENEN = [
   { id: 'melk', groep: 'melk', naam: 'Melk', uitleg: 'Melkeiwit en lactose. Ook lactosevrije melk, geiten- en schapenmelk worden rood.', tags: ['en:milk'], rx: MELK, niet: MELK_NIET, voorbeelden: ['volle melk', 'caseïne', 'wei'] },
 
   { id: 'soja', groep: 'peul', naam: 'Soja', tags: ['en:soybeans'], voorbeelden: ['sojasaus', 'tofu'],
-    rx: ['\\bketjap\\b', '\\btah(?:oe|u)\\b', '\\bteriyaki\\w*', '\\bhoisin\\w*', '\\bponzu\\b', '\\bgochujang\\b', '\\w*soi?j\\w*(?:\\s+(?:bon|bohn)\\w+)?', '\\bsoy\\w*(?:\\s+beans?)?', '\\bsoia\\b', '\\btofu\\b', '\\btempeh?\\b', '\\bedamame\\b', '\\bmiso\\b', '\\bnatto\\b', '\\btamari\\b', '\\bshoyu\\b', '\\bokara\\b', '\\btvp\\b', '\\be[\\s-]?426\\b'] },
+    rx: ['\\bk[et]*(?:tj|c)ap\\b', '\\byuba\\b', '\\btau(?:co|si)\\b', '\\bdouchi\\b', '\\bglycine\\s+max\\b', '\\bbean\\s+curd\\w*', '\\btah(?:oe|u)\\b', '\\bteriyaki\\w*', '\\bhoisin\\w*', '\\bponzu\\b', '\\bgochujang\\b', '\\w*soi?j\\w*(?:\\s+(?:bon|bohn)\\w+)?', '\\bsoy\\w*(?:\\s+beans?)?', '\\bsoia\\b', '\\btofu\\b', '\\btempeh?\\b', '\\bedamame\\b', '\\bmiso\\b', '\\bnatto\\b', '\\btamari\\b', '\\bshoyu\\b', '\\bokara\\b', '\\btvp\\b', '\\be[\\s-]?426\\b'] },
   { id: 'erwt', groep: 'peul', naam: 'Erwt', uitleg: 'Ook erwteneiwit, doperwten en peultjes.', voorbeelden: ['erwtenvezel', 'peultjes'],
-    rx: ['\\bsugar\\s?snaps?\\b', '\\bkapucijners?\\b', '\\w*erwt\\w*', '\\bpeas?\\b', '\\w*erbse\\w*', '\\bpois\\b', 'guisante\\w*', 'pisell\\w*', '\\bpeul(?:tjes|en)\\b'],
+    rx: ['\\bpea(?:prot|fib)\\w*', '\\bmange[\\s-]?tout\\b', '\\w*(?:zucker|kaiser)schote\\w*', '\\bchicharos?\\b', '\\barvejas?\\b', '\\braasdonders?\\b', '\\bpisum\\b', '\\bsugar\\s?snaps?\\b', '\\bkapucijners?\\b', '\\w*erwt\\w*', '\\bpeas?\\b', '\\w*erbse\\w*', '\\bpois\\b', 'guisante\\w*', 'pisell\\w*', '\\bpeul(?:tjes|en)\\b'],
     niet: ['\\w*kikker[\\s-]*erwt\\w*', '\\bchick[\\s-]*peas?\\b', '\\w*kichererbse\\w*', '\\bpois[\\s-]+chiches?\\b'] },
   { id: 'pinda', groep: 'peul', naam: 'Pinda', tags: ['en:peanuts'], voorbeelden: ['pinda', 'arachideolie'],
     rx: ['\\w*pinda\\w*', '\\bpeanut\\w*', '\\bground\\s?nuts?\\b', '\\baardno\\w*', '\\barachi\\w*', '\\w*erdnu\\w*', 'cacahu\\w*', '\\bmani\\b', '\\bsatay\\b', '\\bsate(?:saus)?\\b'] },
@@ -133,10 +139,12 @@ export const ALLERGENEN = [
 const bron = '(?:zonnebloem|sunflower|sonnenblumen?|tournesol|girasole?|koolzaad|raapzaad|rapeseed|canola|raps|colza)';
 const lec = '(?:\\w*lecit\\w*|e[\\s-]?322)';
 const anderEiwit = '(?:tarwe|aardappel|rijst|mais|wheat|potato|rice|corn|weizen|kartoffel|reis)';
-const plantEiwit = '(?:plantaardige?\\s+(?:eiwit|vezel|protein)\\w*|(?:vegetable|plant)[\\s-]+(?:protein|fib)\\w*|pflanzliche?s?\\s+(?:eiweiss|protein|faser)\\w*|(?:proteines?|fibres?)\\s+vegetales?|proteinas?\\s+vegetal(?:es)?|proteine\\s+vegetali)';
+const plantEiwit = '(?:plantaardige?\\s+(?:gehydrolyseerde?\\s+)?(?:eiwit|vezel|protein)\\w*|pflanzen(?:eiweiss|protein|faser)\\w*|eiwit\\w*\\s+van\\s+plantaardige|gehydrolyseerde?\\s+(?:eiwit|protein)\\w*|hydroly[sz]ed\\s+protein\\w*|textured\\s+protein\\w*|(?:eiwit|protein|eiweiss)hydrolysa\\w*|(?:vegetable|plant)[\\s-]+(?:protein|fib)\\w*|pflanzliche?s?\\s+(?:eiweiss|protein|faser)\\w*|(?:proteines?|fibres?)\\s+vegetales?|proteinas?\\s+vegetal(?:es)?|proteine\\s+vegetali)';
 const groep = (id) => ALLERGENEN.filter((a) => a.groep === id).map((a) => a.id);
 // Kan het gekozen allergeen bevatten, maar het etiket zegt het niet.
 export const TWIJFEL = [
+  { id: 'zuivel', naam: 'Bevat vaak melk', uitleg: 'het etiket noemt geen melk, controleer het', voor: ['melk'], rx: ['\\bcustard\\w*', '\\broomaroma\\w*', '\\bcrema\\b', '\\bkoffiecreamer\\w*'] },
+  { id: 'worcester', naam: 'Worcestersaus', uitleg: 'kan soja bevatten', voor: ['soja'], rx: ['\\bworcester\\w*'] },
   { id: 'lecithine', naam: 'Lecithine zonder bron', uitleg: 'kan van soja zijn', voor: ['soja'], rx: [`\\b${lec}\\b`],
     niet: [`\\b${bron}[\\s-]*${lec}`, `\\b${lec}\\s*(?:[(\\[]?\\s*e[\\s-]?322\\s*[)\\]]?)?\\s*[(\\[:]?\\s*(?:uit|van|from|aus|de|di)?\\s*${bron}(?:pitten|kernen)?\\b`] },
   { id: 'eiwit', naam: 'Plantaardig eiwit of vezel', uitleg: 'kan van soja, erwt of een andere peulvrucht zijn', voor: ['soja', 'erwt', 'lupine', 'bonen', 'kikkererwt'], rx: [plantEiwit], niet: [`${plantEiwit}\\s*[(\\[:]\\s*${anderEiwit}\\w*\\s*[)\\]]`] },
@@ -149,4 +157,22 @@ export const TWIJFEL = [
   { id: 'vlees', naam: 'Vlees of dierlijk vet, soort niet genoemd', uitleg: 'controleer van welk dier', voor: ['rund', 'varken', 'kip', 'lam', 'wild'], rx: ['\\bvlees\\w*', '\\bmeats?\\b', '\\bfleisch\\w*', '\\bviandes?\\b', '\\bcarnes?\\b', '\\bdierlijke?\\s+(?:eiwit|vet)\\w*', '\\banimal\\s+(?:fat|prot)\\w*', '\\btierische?s?\\s+(?:fett|eiweiss)\\w*'],
     niet: ['\\bvleesvervang\\w*', '\\bvleestoma\\w*', '\\bfleischersatz\\w*', '\\bfleischtomat\\w*', '\\bmeat\\s+(?:free|substitute|alternative)'] },
   { id: 'gelatinebron', naam: 'Gelatine zonder bron', uitleg: 'is meestal van varken of rund', voor: ['varken', 'rund'], rx: ['\\w*gelatin\\w*', '\\be[\\s-]?441\\b'] },
+];
+
+// Woorden die op veel etiketten staan, in de zes talen die de app leest. Alleen om te bepalen of een lijst leesbaar is; ze zeggen niets over allergenen.
+export const BEKEND = [
+  '\\b(?:water|suiker|zout|zeezout|bloem|gist|azijn|zetmeel|honing|cacao|kakao|cocoa|chocola\\w*|vanill\\w*|vainilla|vaniglia|kaneel|koffie|thee|rijst\\w*|peper\\w*|kruiden\\w*|specerij\\w*|ingredi\\w*|aroma\\w*|arom[ei]\\w*|\\w*stroop|\\w*suiker|\\w*zetmeel|\\w*bloem|\\w*meel|\\w*vezels?|\\w*olie|\\w*vet(?:ten)?|vlokken|granen|volkoren\\w*|natuurlijk\\w*|biologisch\\w*|plantaardig\\w*|gemodificeerd\\w*|gedroogd\\w*|magere?|poeder|\\w*concentraat|\\w*extract\\w*|kleurstof\\w*|conserveermiddel\\w*|\\w*middelen?|\\w*regelaars?|\\w*versterkers?|zoetstof\\w*|\\w*zuur|\\w*zuren|emulgator\\w*|stabilisator\\w*|antioxidant\\w*|palm\\w*|raapzaad|koolzaad|zonnebloem\\w*|olijf\\w*|\\w*zaad|\\w*zaden|\\w*pitten|saus|vitaminen?|mineralen|ijzer|foliumzuur|\\w*sap)\\b',
+  '\\b(?:sugar|salt|flour|oil|oils|yeast|vinegar|starch|\\w*syrup|honey|cinnamon|coffee|tea|rice|pepper|herbs?|spices?|flavou?r\\w*|fats?|fibres?|fiber|natural|organic|vegetable|modified|dried|powder|\\w*concentrated?|colou?r\\w*|preservative\\w*|raising|thickeners?|sweeteners?|\\w*acid|acidity|emulsifiers?|stabili[sz]ers?|rapeseed|sunflower|olive|seeds?|sauce|vitamins?|minerals?|iron|juice|carbonated|sodium|calcium|magnesium|potassium|citric|baking|soda|water)\\b',
+  '\\b(?:wasser|\\w*wasser|\\w*zucker|\\w*salz|\\w*mehl|hefe|\\w*essig|\\w*starke|honig|zimt|kaffee|reis|pfeffer|krauter|\\w*sirup|\\w*ol|ole|\\w*fett|\\w*fette|\\w*faser\\w*|naturlich\\w*|pflanzlich\\w*|modifiziert\\w*|getrocknet\\w*|\\w*pulver|\\w*konzentrat|\\w*extrakt\\w*|farbstoff\\w*|konservierungs\\w*|\\w*mittel|\\w*regulator|\\w*saure\\w*|emulgatoren|stabilisatoren|sonnenblumen\\w*|raps\\w*|\\w*samen|\\w*kerne|vitamine|eisen|\\w*saft\\w*|\\w*masse|zutaten|susstoff\\w*|sussungs\\w*|verdickungs\\w*|gewurze?)\\b',
+  '\\b(?:eau|sucre|sel|farines?|levure\\w*|vinaigre|amidon\\w*|fecule|miel|cannelle|cafe|riz|poivre|herbes?|epices?|\\w*sirop|huiles?|graisses?|matieres?|naturels?|vegetales?|vegetaux|modifie\\w*|poudre|\\w*extraits?|colorants?|conservateurs?|epaississants?|edulcorants?|acides?|correcteurs?|emulsifiants?|stabilisants?|gelifiants?|tournesol|olive|graines?|vitamines?|fer|jus|pate|biologique|cereales?|affines?)\\b',
+  '\\b(?:agua|azucar(?:es)?|sal|harinas?|levadura|vinagre|almidon\\w*|miel|canela|arroz|pimienta|especias|jarabe|aceites?|grasas?|natural(?:es)?|vegetal(?:es)?|modificad\\w*|polvo|extracto\\w*|colorantes?|conservador\\w*|conservantes?|espesantes?|edulcorantes?|acido|corrector\\w*|emulgentes?|emulsionantes?|estabilizantes?|estabilizadores?|gasificantes?|girasol|oliva|semillas?|vitaminas|hierro|zumo|pasta|antioxidantes?|cereales|ecologic\\w*)\\b',
+  '\\b(?:acqua|zucchero|sale|farina|farine|lievito|aceto|amido|miele|cannella|riso|pepe|spezie|sciroppo|olio|oli|grassi|natural[ei]|vegetal[ei]|modificato|polvere|estratto|coloranti?|conservanti?|addensanti?|edulcoranti?|acidi|correttor\\w*|emulsionanti?|stabilizzanti?|agenti|lievitanti|girasole|oliva|semi|vitamine|ferro|succo|pasta|antiossidanti?|integrale|crusca|fiocchi|malto)\\b',
+  '\\be[\\s-]?\\d{3,4}[a-z]?\\b', '\\b(?:palm\\w*|\\w*carbona\\w*|\\w*phosph\\w*|\\w*fosfa\\w*|\\w*citra\\w*|pe[ck]tin\\w*|\\w*dextrin\\w*|dextrose|glu[ck]ose\\w*|fructose|\\w*xantha\\w*|gellan\\w*|to[ck]opherol\\w*|tocoferol\\w*|curcum\\w*|[ck]ur[ck]uma|stevi\\w*|sorbitol|niacin\\w*)\\b',
+];
+// Letters en veelvoorkomende woorden uit talen die de app niet leest.
+export const VREEMD = [
+  '[\\u0370-\\u1fff\\u2c00-\\ud7ff\\uf900-\\ufaff\\ufe70-\\ufeff]', '[\\u00f8\\u0142\\u0131]',
+  '\\b(?:sukker|socker|sokeri|vand|vatten|vann|hvede\\w*|hvete\\w*|vete\\w*|\\w*maelk\\w*|\\w*mjolk\\w*|\\w*melke\\w*pulver|ost|smor|flode|flote|aeg|agg|olja|gaer|jast|syre|og|och|ikke|innehaller|indeholder|majs\\w*|solsikke\\w*|kakaosmor|kakaomassa|ingredienser)\\b',
+  '\\b(?:cukier|cukr|cukor|mleko|mleka|mlek\\w*|mliek\\w*|maka|maki|woda|voda|viz|sol|so|olej\\w*|tluszcz\\w*|maslo|skrobia|skrob|orzech\\w*|jaja|serwatk\\w*|syrovatk\\w*|pszenn\\w*|psenicn\\w*|skladniki|slozeni|moze|zawiera\\w*|bialk\\w*|tej|tejpor|liszt|buzaliszt|zahar|lapte|faina|seker|sut|tuz|unu|vesi|suola|maito\\w*|vehna\\w*)\\b',
+  '\\b(?:acucar|leite|farinha|oleo|manteiga|ovos?|soro|amendoas|avelas|gordura|cacau|agua\\s+e|em\\s+po|trigo\\s+integral\\s+e|pode\\s+conter|fermento|cevada|queijo|sumo|noz(?:es)?|natas)\\b',
 ];

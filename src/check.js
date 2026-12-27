@@ -1,4 +1,4 @@
-import { ALLERGENEN, TWIJFEL } from './rules.js';
+import { ALLERGENEN, BEKEND, TWIJFEL, VREEMD } from './rules.js';
 
 export const TALEN = ['nl', 'en', 'de', 'fr', 'es', 'it'];
 const alles = (delen) => (delen?.length ? new RegExp(delen.join('|'), 'g') : null);
@@ -9,9 +9,12 @@ const TWIJFELS = TWIJFEL.map(maak);
 const NIET_EROP = /\b(?:geen|zonder|no|without|keine?|ohne|sans|sin|senza)\s+\w+/g;
 const VRIJ_VAN = /\b(?:lactose|laktose|gluten|soja|melk|zuivel|noten)(?:vrije?|frei\w*)\b/g;
 
+// Alleen echte opmaak; "<2%, melk, >3%" is gewone tekst.
+const OPMAAK = /<\/?(?:span|b|i|u|em|strong|br|p|div|font|small|sup|sub|a|ul|ol|li)(?:\s[^<>]*)?\/?>/gi;
+
 export function basis(s) {
   return String(s ?? '')
-    .replace(/<[^>]*>/g, ' ')
+    .replace(OPMAAK, ' ')
     .toLowerCase()
     .replace(/légumes?/g, 'groente')            // Frans voor groente; Engels "legumes" is wel een peulvrucht
     .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
@@ -29,9 +32,14 @@ export function normaal(s) {
     .replace(NIET_EROP, ' ');
 }
 
+// Uitzonderingen gelden per regel: "amandel" en "melk" onder elkaar zijn twee ingrediënten.
+// Een regel die eindigt op een koppelteken of een woord als "de" loopt door.
+const REGELEINDE = /(?<!(?:-|\b(?:de|di|du|d.|of|van))[^\S\n]*)\n/;
+const zonderSchijn = (tekst, niet, door) => (niet ? tekst.split(REGELEINDE).map((r) => r.replace(niet, door)).join('\n') : tekst);
+
 const zoek = (regel, tekst) => {
   if (!regel.rx) return null;
-  const t = regel.niet ? tekst.replace(regel.niet, ' | ') : tekst;
+  const t = zonderSchijn(tekst, regel.niet, ' | ');
   return t.match(regel.rx)?.[0].trim() ?? null;
 };
 
@@ -56,14 +64,34 @@ export function splits(tekst) {
 const alsTekst = (tags) => (tags || []).map((t) => String(t).replace(/^\w\w:/, '').replace(/-/g, ' ')).join('\n');
 const GEWOON = /\b(?:water|suiker|zout|\w*olie|\w*meel|bloem|sugar|salt|oil|flour|zucker|\w*salz|ol|\w*mehl|wasser|eau|sucre|sel|huile|farine|agua|azucar|sal|aceite|harina|acqua|zucchero|sale|olio|farina|cacao|cocoa|kakao)\b/g;
 
+// Grenzen gemeten op ruim 600 echte etiketten in tien talen.
+const MIN_BEGREPEN = 0.5, MAX_VREEMD = 0.1;
+const KENT = new RegExp([...BEKEND, ...[...ALLERGENEN, ...TWIJFEL].flatMap((r) => r.rx || [])].join('|'), 'g');
+const ANDERS = new RegExp(VREEMD.join('|'));
+
+/** Hoeveel van de ingrediënten kent de app zelf? `deel` van 0 tot 1; `vreemd` is het aandeel uit een taal die de app niet leest. */
+export function begrepen(tekst) {
+  const stukken = tekst.split(/[,;:.()[\]{}*\n%|/\u2022]|\s-\s/).map((x) => x.trim()).filter((x) => /\p{L}{2}/u.test(x) || /\be\s?\d{3}/.test(x));
+  // Een lang stuk zonder leestekens telt zwaarder: één bekend woord maakt het niet leesbaar.
+  let n = 0, deel = 0, vreemd = 0;
+  for (const x of stukken) {
+    const gewicht = Math.ceil(x.split(' ').length / 5);
+    n += gewicht;
+    if (ANDERS.test(x)) vreemd += gewicht; else deel += Math.min(gewicht, x.match(KENT)?.length ?? 0);
+  }
+  return { deel: deel / (n || 1), vreemd: vreemd / (n || 1) };
+}
+
 // 'goed', 'deels', 'onleesbaar' of 'ontbreekt'
 function leesbaar(tekst, product) {
   if (!tekst.trim()) return 'ontbreekt';
-  const gewoon = new Set(tekst.match(GEWOON)).size;
   const bekend = Number(product.known_ingredients_n) || 0, totaal = bekend + (Number(product.unknown_ingredients_n) || 0);
-  if (!totaal) return gewoon ? 'goed' : 'onleesbaar';
+  // Zonder de herkende ingrediënten van de database moet de app het met de tekst zelf doen.
+  const { deel, vreemd } = begrepen(tekst), zelf = deel >= MIN_BEGREPEN && vreemd < MAX_VREEMD;
+  if (!totaal) return zelf ? 'goed' : 'onleesbaar';
+  if (!product.ingredients_original_tags?.length && vreemd >= MAX_VREEMD) return 'onleesbaar';
   if (bekend / totaal >= 0.75) return 'goed';
-  return gewoon >= 3 ? 'deels' : 'onleesbaar';
+  return new Set(tekst.match(GEWOON)).size >= 3 ? 'deels' : 'onleesbaar';
 }
 
 export const eigenRegels = (eigen) => String(eigen || '').split(/[,;\n]/).map((w) => w.trim()).filter((w) => w.length > 1)
@@ -128,13 +156,13 @@ export function vindplaatsen(tekst, { keuzes, eigen }) {
     kaal += k;
     return i + c.length;
   }, 0);
-  const dek = (t, rx) => t.replace(rx, (m) => '|'.repeat(m.length));
+  const streep = (m) => '|'.repeat(m.length), dek = (t, rx) => t.replace(rx, streep);
   kaal = dek(dek(kaal, NIET_EROP), VRIJ_VAN);
   const kies = (id) => ['ja', 'onzeker'].includes(keuzes[id]);
   const stukken = [];
   for (const r of [...REGELS.filter((x) => kies(x.id)), ...TWIJFELS.filter((x) => x.voor.some(kies)), ...eigenRegels(eigen)]) {
     if (!r.rx) continue;
-    for (const m of (r.niet ? dek(kaal, r.niet) : kaal).matchAll(r.rx)) if (m[0].trim()) stukken.push([plek[m.index][0], plek[m.index + m[0].length - 1][1]]);
+    for (const m of zonderSchijn(kaal, r.niet, streep).matchAll(r.rx)) if (m[0].trim()) stukken.push([plek[m.index][0], plek[m.index + m[0].length - 1][1]]);
   }
   return stukken.sort((a, b) => a[0] - b[0]).reduce((uit, s) => {
     const vorig = uit.at(-1);

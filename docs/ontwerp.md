@@ -13,6 +13,8 @@
 
 Een netwerkfout is een foutmelding en nooit een oordeel.
 
+Leesbaarheid van geplakte tekst: de app moet minstens de helft van de ingrediënten kennen, en minder dan een tiende mag uit een taal komen die hij niet leest. Anders is het oordeel "onbekend". De grens is gemeten op ruim 600 etiketten in tien talen. Uitzonderingen zoals amandelmelk gelden per regel, want "amandel" en "melk" onder elkaar zijn twee ingrediënten. Een afgebroken "cacao / boter" zonder koppelteken wordt daardoor onterecht rood; dat is de strenge kant.
+
 ## Instellingen
 - 74 keuzes in inklapbare groepen; fruit, groente en vlees staan standaard op nee.
 - Per allergeen: nee, niet zeker, ja. "Niet zeker" is net zo streng als "ja", maar staat erbij vermeld. Bij verwante stoffen (guar, johannesbrood) geeft "niet zeker" oranje en "ja" rood.

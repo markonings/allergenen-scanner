@@ -1,5 +1,5 @@
 // Gemaakt door scripts/sw.mjs. Niet met de hand aanpassen.
-const CACHE = 'allergenen-8c99690d9b50';
+const CACHE = 'allergenen-40c29099474e';
 const BESTANDEN = {
   "index.html": "6bab2cd01d294f7540bb6d7290cef5098722a58b8ceb0a77d18f33d205a0fd37",
   "style.css": "b378396fec71eb52b627d5c9eec9aab2b328ea62dc5d11148c8e29cd1e580879",
@@ -11,7 +11,7 @@ const BESTANDEN = {
   "src/app.js": "f2a7fd58bdb11d5d010aa399270d95fd9f083b1911a9941fd6a40d9f8d96eb7f",
   "src/card.js": "6b2c08792b565c648f9b4271031890ee821871727d1b16a7de3ce208d3a6baae",
   "src/cards.js": "3dc4ee8409e3300103f603a4841a38f0a3ed6888dc8362ab530ac8646538f199",
-  "src/check.js": "cf22cadfdbf75dcbb1e831c7d5836422de476aedde247becceb0347ddb0cb11d",
+  "src/check.js": "b17e221a8e06bd6f7603e526ab7d0b0b67e5a523f6d057c3409be16a48297df1",
   "src/dish.js": "42a7bf9cece6c8ca0a040c5346482458b0b923cde62a0fcc51a9b4b655551425",
   "src/dishes.js": "deae16f9891f5d67d08e1d7278a6716611443c3e68b7e8f6f2a3b394a5b03bd6",
   "src/eigen.js": "935724d4f5140cc7d94463f93eed77f9712a08285d5865df09b4816605caf454",
@@ -24,7 +24,7 @@ const BESTANDEN = {
   "src/offline.js": "506a12f055f38421df25a81e18e6e7942471e76b33cedf9d79407fd21107ba8f",
   "src/recepten.js": "9c4c775e556fc10cdc549643688ffd741ec6adc6b831d9a8103f39f19f7af644",
   "src/recipe.js": "4fc89ab1cf3ddfe5d2f2b8da12c5665b1c7f49a836ba65884231c80f2ee3bae0",
-  "src/rules.js": "f6b711af5fbbddfd168beb4c0f6a677ddfe0057bb4e6389479f8ee2049fe5272",
+  "src/rules.js": "d3868c8268e81401f8ce45425e3c4f3dcf21a903ffb5fedb2e1417f635ea6f02",
   "src/scan.js": "628ec92ef34d64181d2f40ac40258158eb477eca3cbd67ff3a9faf02b8e03bdb",
   "src/settings.js": "f1984ac7d2f5fcf659c08f3954485c80c85d6348f62500887435c106eeedbe03",
   "src/swaps.js": "77b6be6ae6493012078126eee810f56435d6e852e823742defe6ade5df3d15e2",
