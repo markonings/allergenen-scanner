@@ -8,13 +8,16 @@ import { TALEN, kaart, platteTekst, vertaalLink } from './card.js';
 import { zoekRecepten, zoektekst } from './recipe.js';
 import { FILTERS, filter, tel } from './filter.js';
 import { MOMENTEN, RECEPTTALEN, laadRecepten } from './recepten.js';
+import { laadTerugroep, zoekTerugroep, isOud, raakt } from './terugroep.js';
+import { leesVast, bewaarVast, maakVast, vergelijk, voegToe, haalWeg, MAX_VAST } from './vast.js';
+import { KETENS, zoekKeten, zonderKeten } from './ketens.js';
 import { herken, beoordeelGerecht, suggesties, vraag } from './dish.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, tekst) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; };
 
 let inst = lees();
-let laatste = null;   // { code, product } of { etiket: true, product }
+let laatste = null;   // { code, product, terug } of { etiket: true, product }
 let bezig = null;     // AbortController van het lopende verzoek
 let scannen = false;
 
@@ -81,11 +84,14 @@ function maakKaart(niveau, titel, uitleg) {
 
 function toonResultaat() {
   if (!laatste) return;
-  const { code, product, etiket } = laatste, vak = $('result');
+  const { code, product, etiket, terug } = laatste, vak = $('result');
   const r = product ? beoordeel(product, inst) : { niveau: 'onbekend', treffers: [] };
+  const acties = etiket || !terug ? [] : zoekTerugroep(terug.items, code, product, Date.now());
   const eigen = etiket ? null : winkelcode(code);
   const uitleg = etiket ? zinEtiket(r) : product ? zin(r) : eigen === 'eigen' ? 'Dit nummer heeft de winkel zelf bedacht, bijvoorbeeld voor afgewogen vlees of kaas. De app kan het product niet herkennen. Lees het etiket.' : 'Dit product staat niet in de database. Lees het etiket.';
-  const kaart = maakKaart(r.niveau, TITEL[r.niveau], uitleg);
+  // Een terugroepactie mag nooit onder een blauwe kaart staan.
+  const niveau = acties.length && r.niveau === 'niets' ? 'letop' : r.niveau;
+  const kaart = maakKaart(niveau, TITEL[niveau], niveau === r.niveau ? uitleg : `Er is ${acties.some((w) => w.zeker) ? '' : 'mogelijk '}een terugroepactie voor dit product.`);
   if (r.treffers.length) { const ul = el('ul', 'hits'); ul.append(...r.treffers.map(trefferRegel)); kaart.append(ul); }
 
   const info = el('section', 'info');
@@ -102,6 +108,7 @@ function toonResultaat() {
     if (product.last_modified_t) info.append(el('p', 'note', `Gegevens laatst gewijzigd op ${new Date(product.last_modified_t * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}.`));
     if (/^https:\/\/images\.openfoodfacts\.org\//.test(product.image_ingredients_url || '')) { const a = el('a', '', 'Bekijk de foto van het etiket'); a.href = product.image_ingredients_url; a.target = '_blank'; a.rel = 'noopener'; info.append(a); }
   } else info.append(el('p', '', `Streepjescode ${code}`));
+  if (!etiket) toonVastBij(info, code, product, eigen);
   const zoek = el('a', 'lookup', 'Zoek de ingrediënten met Google'); zoek.href = zoekLink(code, product); zoek.target = '_blank'; zoek.rel = 'noopener';
   if (eigen !== 'eigen' && !etiket) info.append(zoek);
   if (!etiket) { const b = el('button', 'link', 'Controleer het etiket zelf'); b.type = 'button'; b.addEventListener('click', openEtiket); info.append(b); }
@@ -112,10 +119,107 @@ function toonResultaat() {
     b.type = 'button'; b.addEventListener('click', () => controleer(code));
     info.append(el('h3', 'gap', 'Help de database'), el('p', 'note', 'Dat doe je op de site van Open Food Facts, met een gratis account. Typ de ingrediënten precies over van het etiket, ook "kan sporen bevatten". Iedereen kan zien wat je invult.'), a, b);
   }
+  if (acties.length) info.prepend(terugroepVak(acties));
+  else if (!etiket) info.append(el('p', 'note gap', terug && !isOud(terug) ? 'Geen terugroepactie gevonden. Niet elke waarschuwing noemt een streepjescode.' : 'Terugroepacties zijn nu niet gecontroleerd.'), link('Bekijk alle terugroepacties', '#terugroep', ''));
   vak.replaceChildren(kaart, info);
   vak.hidden = false; $('start').hidden = true;
   $('scanBtn').textContent = 'Scan de volgende';
 }
+
+/* ── Terugroepacties en vaste producten ── */
+const datum = (d) => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+const knopje = (tekst, cls, klik) => { const b = el('button', cls, tekst); b.type = 'button'; b.addEventListener('click', klik); return b; };
+
+function terugroepVak(acties) {
+  const vak = el('section', 'labels recall');
+  vak.append(el('h3', '', acties.some((w) => w.zeker) ? 'Terugroepactie' : 'Mogelijk een terugroepactie'));
+  if (!acties.some((w) => w.zeker)) vak.append(el('p', '', 'De naam of het winkelnummer lijkt op dat van dit product. Vergelijk het zelf.'));
+  for (const w of acties) vak.append(el('h4', '', w.titel), el('p', '', `${datum(w.datum)}. ${w.tekst}`), buiten('Lees de waarschuwing van de NVWA', w.url, ''));
+  vak.append(el('p', '', 'Vaak geldt dit alleen voor een bepaalde houdbaarheidsdatum of partij. Die staat in de waarschuwing.'));
+  return vak;
+}
+
+const zinVerschil = (v, u) => ({
+  recept: `De gegevens zijn gewijzigd sinds ${datum(v.sinds)}.`, uitslag: `De uitslag is anders dan op ${datum(v.sinds)}, door je instellingen of een nieuwe versie van de app.`,
+  weg: 'Dit product staat niet meer in de database.', zelfde: `Gegevens niet gewijzigd sinds ${datum(v.sinds)}.`,
+}[u.soort] + (u.nieuw.length ? ` Nieuw: ${u.nieuw.join(', ')}.` : ''));
+
+/** Knop om het product te bewaren, en bij een bewaard product wat er veranderd is. */
+function toonVastBij(info, code, product, eigen) {
+  const v = leesVast().find((x) => x.code === code), opnieuw = (tekst) => { toonResultaat(); if (tekst) $('vastStand').textContent = tekst; $('vastKnop')?.focus({ preventScroll: true }); };
+  if (!v && (!product || eigen === 'eigen')) return;
+  const stand = el('p', 'note'); stand.id = 'vastStand'; stand.setAttribute('role', 'status');
+  const bewaarNu = (tekst) => {
+    const lijst = voegToe(leesVast(), maakVast(code, product, inst));
+    if (!lijst) { stand.textContent = `Je lijst is vol. Er passen ${MAX_VAST} producten in.`; return; }
+    if (!bewaarVast(lijst)) { stand.textContent = 'Je browser bewaart de lijst niet.'; return; }
+    opnieuw(tekst);
+  };
+  if (v) {
+    const u = vergelijk(v, product, inst);
+    if (u.soort !== 'zelfde') {
+      const w = el('div', 'warn first'); w.append(el('p', '', zinVerschil(v, u)), ...(u.niveau !== v.niveau ? [el('p', '', `Eerst: ${TITEL[v.niveau] || 'Onbekend'}. Nu: ${TITEL[u.niveau]}.`)] : []));
+      if (product) w.append(knopje('Ik heb het gelezen', 'link', () => bewaarNu('Bijgewerkt. Vanaf nu vergelijkt de app met deze gegevens.')));
+      info.prepend(w);
+    }
+  }
+  const b = knopje(v ? 'Haal weg bij vaste producten' : 'Bewaar bij vaste producten', 'link', () => {
+    if (!v) return bewaarNu('Bewaard. Open "Vaste producten" om te zien of er iets verandert.');
+    bewaarVast(haalWeg(leesVast(), code)); product ? opnieuw('Weggehaald.') : toonResultaat();
+  });
+  b.id = 'vastKnop'; info.append(b, stand);
+}
+
+let vastRonde = 0;
+async function toonVast() {
+  const deze = ++vastRonde, vak = $('vastLijst'), lijst = leesVast();
+  $('vastLeeg').hidden = lijst.length > 0; $('vastStatus').textContent = lijst.length ? 'Producten controleren' : '';
+  const rijen = lijst.map((v) => {
+    const li = el('li'), b = knopje('', 'vast-rij', () => { location.hash = '#scan'; controleer(v.code); }), merk = el('b', 'v-dot v-onbekend', '…'), t = el('span'), stand = el('span', 'note', 'Controleren');
+    merk.setAttribute('aria-hidden', 'true'); t.append(el('strong', '', v.naam), stand); b.append(merk, t); li.append(b);
+    return { v, li, merk, stand, zet: (niveau, tekst) => { merk.className = `v-dot v-${niveau}`; merk.textContent = ICOON[niveau]; stand.textContent = tekst; } };
+  });
+  vak.replaceChildren(...rijen.map((r) => r.li));
+  if (!lijst.length) return;
+  const terug = await laadTerugroep().catch(() => null), wacht = [...rijen], telt = { anders: 0, mis: 0, actie: 0 };
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    for (let r; (r = wacht.shift());) {
+      if (deze !== vastRonde) return;
+      try {
+        const p = await haalProduct(r.v.code, { signal: AbortSignal.timeout(15000) });
+        if (deze !== vastRonde) return;
+        const u = vergelijk(r.v, p, inst), actie = terug ? zoekTerugroep(terug.items, r.v.code, p, Date.now()) : [];
+        if (actie.length) telt.actie++; if (u.soort !== 'zelfde') telt.anders++;
+        r.zet(actie.length && u.niveau === 'niets' ? 'letop' : u.niveau, `${actie.length ? `${actie.some((w) => w.zeker) ? 'Terugroepactie' : 'Mogelijk een terugroepactie'}. ` : ''}${TITEL[u.niveau]}. ${zinVerschil(r.v, u)}`);
+        if (actie.length || u.soort !== 'zelfde') { r.li.classList.add('anders'); vak.prepend(r.li); }
+      } catch { telt.mis++; r.zet('onbekend', 'Nu niet gecontroleerd. Lees het etiket.'); }
+    }
+  }));
+  if (deze !== vastRonde) return;
+  $('vastStatus').textContent = [telt.actie && `${telt.actie} met een terugroepactie.`, telt.anders ? `${telt.anders} gewijzigd.` : !telt.mis && 'Geen wijzigingen gevonden.', telt.mis && `${telt.mis} niet gecontroleerd.`, (!terug || isOud(terug)) && 'Terugroepacties zijn nu niet gecontroleerd.'].filter(Boolean).join(' ');
+}
+
+let terugAlle = false;
+async function toonTerugroep() {
+  const vak = $('recallList'), stand = $('recallStatus');
+  let d;
+  try { d = await laadTerugroep(); } catch { vak.replaceChildren(); $('recallPick').hidden = true; stand.textContent = 'De terugroepacties ophalen lukt nu niet. Kijk op nvwa.nl.'; return; }
+  const zoek = $('recallSearch').value.trim().toLowerCase(), mijn = d.items.filter((w) => raakt(w, inst).length), basis = terugAlle || zoek ? d.items : mijn;
+  const lijst = basis.filter((w) => `${w.titel} ${w.tekst} ${w.codes.join(' ')}`.toLowerCase().includes(zoek));
+  $('recallPick').hidden = false;
+  $('recallMine').textContent = `Noemt je keuzes (${mijn.length})`; $('recallAll').textContent = `Alles (${d.items.length})`;
+  $('recallMine').setAttribute('aria-pressed', String(!terugAlle && !zoek)); $('recallAll').setAttribute('aria-pressed', String(terugAlle || !!zoek));
+  stand.textContent = `${isOud(d) ? 'Let op: deze lijst is verouderd. ' : ''}Bijgewerkt op ${datum(d.opgehaald)}.${lijst.length ? '' : ' Niets gevonden in deze lijst.'}`;
+  vak.replaceChildren(...lijst.slice(0, 100).map((w) => {
+    const li = el('li', 'info'), n = raakt(w, inst);
+    li.append(el('h3', '', w.titel), el('p', 'note', datum(w.datum)), el('p', '', w.tekst));
+    if (n.length) li.append(el('p', 'warn', `Noemt: ${n.join(', ')}`));
+    li.append(buiten('Lees de waarschuwing', w.url, '')); return li;
+  }));
+}
+$('recallMine').addEventListener('click', () => { terugAlle = false; $('recallSearch').value = ''; toonTerugroep(); });
+$('recallAll').addEventListener('click', () => { terugAlle = true; toonTerugroep(); });
+$('recallSearch').addEventListener('input', toonTerugroep);
 
 /* ── Controleren ── */
 async function controleer(code) {
@@ -126,9 +230,9 @@ async function controleer(code) {
   $('mark').classList.add('busy');
   $('scanBtn').textContent = 'Product opzoeken';
   try {
-    const product = winkelcode(code) === 'eigen' ? null : await haalProduct(code, { signal: deze.signal });
+    const [product, terug] = await Promise.all([winkelcode(code) === 'eigen' ? null : haalProduct(code, { signal: deze.signal }), laadTerugroep().catch(() => null)]);
     if (bezig !== deze) return;
-    laatste = { code, product };
+    laatste = { code, product, terug };
     meet('product_gecontroleerd');
     toonResultaat();
     $('result').focus({ preventScroll: true });
@@ -243,6 +347,10 @@ function toonGerecht() {
       info.append(el('h4', '', kop), rijtje);
     }
   }
+  if (gerecht.keten) {
+    const k = gerecht.keten;
+    info.prepend(el('h3', '', `Allergenen bij ${k.naam}`), el('p', 'note', `Kijk eerst op de eigen site van ${k.naam}. Die weet het beter dan deze app. Er staan meestal alleen de 14 wettelijke allergenen; erwt hoort daar niet bij.`), buiten(`Open de site van ${k.naam}`, k.url, ''));
+  }
   if (h.gok.length) info.prepend(el('p', 'warn first', `Bedoel je ${h.gok.map(([, n]) => n).join(' en ')}? Zo niet, typ het anders.`));
   if (h.onbekend.length) info.append(el('p', 'warn', `Niet herkend: ${h.onbekend.join(', ')}. Hier heeft de app niet naar gekeken.`));
   $('dishResult').replaceChildren(...(info.childNodes.length ? [kaart, info] : [kaart]));
@@ -252,7 +360,8 @@ function toonGerecht() {
 function zoekGerecht(tekst) {
   if (!tekst.trim()) return $('dish').focus();
   $('dish').value = tekst; $('dish').blur(); $('dishHints').replaceChildren();
-  gerecht = { h: herken(tekst), uit: new Set() };
+  const keten = zoekKeten(tekst);
+  gerecht = { h: herken(zonderKeten(tekst, keten)), uit: new Set(), keten };
   meet('gerecht_bekeken');
   toonGerecht();
   $('dishResult').focus({ preventScroll: true });
@@ -552,14 +661,17 @@ $('next').addEventListener('click', () => {
 function toonTab(eerste) {
   // Eerst je allergieën, dan pas de rest.
   if (!klaar && location.hash !== '#instellingen') return location.replace('#instellingen');
-  const deel = location.hash.slice(1).split('/')[0], tab = ['scan', 'recepten', 'gerecht', 'instellingen'].includes(deel) ? deel : 'home', set = tab === 'instellingen';
-  for (const id of ['home', 'scan', 'recepten', 'gerecht', 'instellingen']) $(id).hidden = id !== tab;
+  const deel = location.hash.slice(1).split('/')[0], tab = ['scan', 'recepten', 'gerecht', 'instellingen', 'vast', 'terugroep'].includes(deel) ? deel : 'home', set = tab === 'instellingen';
+  for (const id of ['home', 'scan', 'recepten', 'gerecht', 'instellingen', 'vast', 'terugroep']) $(id).hidden = id !== tab;
   document.body.classList.toggle('settings', set); document.body.classList.toggle('first', !klaar);
   $('next').textContent = klaar ? 'Klaar' : 'Verder'; $('nextError').hidden = true;
   for (const [t, bij] of [['tabHome', 'home'], ['tabScan', 'scan'], ['tabRec', 'recepten'], ['tabDish', 'gerecht'], ['tabSet', 'instellingen']]) tab === bij ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
   if (tab !== 'scan' && scannen) sluitCamera();
   if (tab === 'scan' && !laatste && !scannen && !bezig) $('start').hidden = false;
   if (tab === 'recepten') toonRecepten(eerste);
+  if (tab === 'vast') toonVast(); else vastRonde++;
+  if (tab === 'terugroep') toonTerugroep();
+  if (['vast', 'terugroep'].includes(tab) && !eerste) $(`${tab}Title`).focus({ preventScroll: true });
   scrollTo({ top: 0 });
   if (set && !eerste) $('setTitle').focus({ preventScroll: true });
   if (tab === 'home' && !eerste) $('homeTitle').focus({ preventScroll: true });
@@ -583,6 +695,7 @@ $('openNotice').addEventListener('click', openWaarschuwing);
 const toonNet = () => { $('offline').hidden = navigator.onLine; };
 addEventListener('online', toonNet); addEventListener('offline', toonNet);
 
+$('chains').append(...KETENS.map((k) => { const li = el('li'); li.append(buiten(k.naam, k.url, '')); return li; }));
 bouwInstellingen(); toonChecks(); toonTab(true); toonNet(); if (!bevestigd) openWaarschuwing();
 // Rustig: geen resultaat in beeld, geen camera en geen half ingevuld veld.
 startOffline(() => !$('notice').open && !$('card').open && !laatste && !gerecht && !scannen && !bezig && !/^#(instellingen|recepten\/)/.test(location.hash) && !$('code').value && !$('dish').value && !$('labelText').value);

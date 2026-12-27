@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const hier = fileURLToPath(new URL('.', import.meta.url)), uit = `${hier}uit/`, wortel = fileURLToPath(new URL('../', import.meta.url));
-const TESTS = ['flow', 'card', 'add', 'lab', 'not', 'dish', 'off', 'e2e'];
+const TESTS = ['flow', 'card', 'add', 'lab', 'not', 'dish', 'off', 'e2e', 'vast'];
 mkdirSync(uit, { recursive: true });
 
 async function haal(naam, url) {

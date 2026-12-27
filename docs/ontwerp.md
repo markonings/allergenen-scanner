@@ -103,3 +103,15 @@ Een link naar het formulier van Open Food Facts, met de streepjescode ingevuld. 
 - `src/eigen.js` bevat 40 recepten voor ontbijt, tussendoor en toetje, waar de bron er bijna geen heeft. Ze zijn door AI geschreven en niet nagekookt. Dat staat bij elk recept.
 - Ze zijn vast, dus na te lezen, en gaan door dezelfde controle als de rest. Een test eist dat alle 40 zonder vervanging passen bij de standaardinstellingen.
 - Lukt het ophalen van de andere recepten niet, dan toont de app de eigen recepten met een knop om het opnieuw te proberen.
+
+## Vaste producten
+- Bewaard worden naam, streepjescode, uitslag en een vingerafdruk van de gegevens. Ingrediënten niet: een oude lijst zou actueel lijken.
+- Zijn de gegevens anders, dan blijft de melding staan tot de gebruiker "Ik heb het gelezen" kiest. Lukt het opzoeken niet, dan staat er "niet gecontroleerd" en nooit de oude uitslag.
+
+## Terugroepacties
+- Bron is nvwa.nl (tekst CC0, foto's niet). Er is geen feed en de site laat uitlezen vanuit de browser niet toe, dus een taak op GitHub leest de sitemap en de pagina's.
+- Ongeveer een kwart van de voedselwaarschuwingen noemt geen streepjescode, waaronder veel van Albert Heijn. Daarom kijkt de app dan naar de naam ("mogelijk") en is er een doorzoekbare lijst.
+- "Geen terugroepactie gevonden" staat klein en met voorbehoud. Een treffer maakt blauw oranje. Waarschuwingen ouder dan een jaar tellen bij een scan niet mee.
+
+## Restaurantketens
+Alleen links. Overgenomen allergenenlijsten verouderen en zouden betrouwbaarder lijken dan ze zijn.

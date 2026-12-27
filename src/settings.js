@@ -50,7 +50,7 @@ export function leesReceptTaal(opslag = globalThis.localStorage) { try { return 
 export function bewaarReceptTaal(code, opslag = globalThis.localStorage) { try { opslag.setItem(RECEPTTAAL, code); } catch { /* dan blijft het Nederlands */ } }
 
 /* Code om instellingen naar een andere telefoon te brengen. Met controlegetal: een half geplakte code mag nooit ongemerkt allergenen missen. */
-const som = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
+export const som = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
 
 export function naarCode({ keuzes, sporen, eigen, soort = {} }) {
   const met = (k) => ALLERGENEN.filter((a) => keuzes[a.id] === k).map((a) => a.id).join(',');
