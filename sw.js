@@ -1,12 +1,12 @@
 // Gemaakt door scripts/sw.mjs. Niet met de hand aanpassen.
-const CACHE = 'allergenen-bcba4685dad5';
+const CACHE = 'allergenen-d65cd52cf48d';
 const BESTANDEN = {
-  "index.html": "0467e7c829b9d39721db30bca15489dc73817cbff62b712c2f2363f43d29f6f5",
-  "style.css": "bf363354a1e90704bf5ebf32e3ca0f67c9c3309b2ae2c182c0fb2d382b493779",
-  "manifest.webmanifest": "7fe9025938d86fbe5cd96b50005434d6acbcc88060ba1540b8b427793ba660f3",
-  "icon.svg": "162a963aa251bc3287e3e732a825481c7cca29763024473dbf0fc3830545af53",
-  "icon-512.png": "a469e374d1837d2654f9ca2a6375f3d42371fb0b803c8ed44985ecdde619ad6d",
-  "apple-touch-icon.png": "c6d912a09cd75f7539b9bea14788e138a043d4def6aef442bbd635ba4715bd96",
+  "index.html": "451e029c293faf9e25628b55df0c5b40110e0cdee461e207222073750850dc60",
+  "style.css": "ab674acbf6c47ecaaebc7ab9ad94ea984c0557fac8bc6323caeeb93644e8eb0d",
+  "manifest.webmanifest": "d7658f2d284ad90ef337cf11166472de605964ae31cc483be229abfd80fdfd41",
+  "icon.svg": "9eb4f2f2c1be4be9b7f222f4eab1b2dc0ca20f03180807c5411aa5266e672c19",
+  "icon-512.png": "1689b8124c2cd6bf7a1791d3c24288656becdf85675242284e7e00b2ac09d842",
+  "apple-touch-icon.png": "b6a6d2d9f19410169025875433a70cf357ca845c8f1a6109cf5fb4ba5d21babf",
   "src/api.js": "a74e961116929268a34f3f41ee92062533fecc61b7c3725a54ab30b3bd1611f1",
   "src/app.js": "2540ae6fe332612e938e46fcb9d3b434f68e1cb4581e594a8b2769ebc4f98a08",
   "src/card.js": "6b2c08792b565c648f9b4271031890ee821871727d1b16a7de3ce208d3a6baae",
